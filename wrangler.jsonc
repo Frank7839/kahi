@@ -1,0 +1,8 @@
+// Cloudflare Worker config: a static site, served from ./public.
+// No server code and no API keys: people who want AI suggestions add their own free Gemini key in the app.
+{
+  "name": "kahi",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public/" }
+}

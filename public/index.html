@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>कही · Kahi</title>
+<meta name="description" content="Put your own words on your own photos. Free, no sign-up, your words stay on your phone.">
+<meta name="theme-color" content="#0c0b0a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="कही">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Rozha+One&family=Montserrat:wght@800&family=Dancing+Script:wght@600&family=Bebas+Neue&family=Caveat:wght@500&family=Courier+Prime:wght@700&family=Reenie+Beanie&family=Playfair+Display:ital,wght@1,700&family=Homemade+Apple&family=Kalam&family=Baloo+Tammudu+2:wght@700&family=Gurajada&family=Cormorant+Garamond:wght@700&family=Pinyon+Script&family=Archivo+Black&family=Shadows+Into+Light&family=Josefin+Sans:wght@700&family=Allura&family=DM+Serif+Display&family=Indie+Flower&family=Permanent+Marker&family=Satisfy&family=Space+Mono:wght@700&family=La+Belle+Aurore&family=Yatra+One&family=Amita&family=Khand:wght@600&family=Tillana:wght@500&family=Ramaraja&family=Mallanna&family=NTR&family=Timmana&display=swap">
+<style>
+:root{
+  --bg:#0c0b0a; --paper:#161412; --paper2:#1d1a17; --ink:#f1eadf; --muted:#9d9489; --line:#2c2823;
+  --amber:#e59a8f; --amber-ink:#2a0f0c; --amber-soft:#3b1d1a; --bad:#ff8a7a;
+  --ui:"Hanken Grotesk",system-ui,sans-serif; --mark:"Rozha One",serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;gap:10px}
+.mark{font:30px/1 var(--mark);letter-spacing:.01em}
+.mark small{display:block;font:500 11px/1.2 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+header .sp{flex:1}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--ink)}
+.ghost.ok{border-color:#3d5b3a}
+.tabs{display:flex;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:9px;color:var(--muted);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--paper2);color:var(--ink)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:34px 18px}
+.empty h1{font:34px/1.1 var(--mark);margin:0}
+.empty p{margin:0;color:var(--muted);max-width:34ch}
+.primary{background:var(--amber);color:var(--amber-ink);border:0;border-radius:12px;padding:12px 18px;font-weight:700}
+.primary:disabled{opacity:.5}
+.btn{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600}
+.stage{position:relative;border-radius:14px;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage canvas{display:block;width:100%;height:auto}
+.hint{position:absolute;left:10px;bottom:10px;font-size:12px;background:rgba(0,0,0,.55);padding:4px 9px;border-radius:999px;color:#ddd;pointer-events:none;transition:opacity .4s}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:7px 12px;color:var(--muted);font-weight:600;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--amber-soft);color:var(--amber)}
+label.sl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+label.sl span{min-width:62px}
+input[type=range]{flex:1;accent-color:var(--amber)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 11px;font-size:13px;color:var(--muted)}
+.chip[aria-pressed=true]{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.pick-any{position:relative;overflow:hidden;cursor:pointer}
+.pick-any input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.sw[aria-pressed=true]{border-color:var(--amber);box-shadow:0 0 0 2px var(--bg) inset}
+.status{font-size:13px;color:var(--muted);min-height:1.2em}
+.status.err{color:var(--bad)}
+.read{font-size:13px;color:var(--muted);font-style:italic}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{position:relative;text-align:center;border:1px solid var(--line);background:var(--paper2);border-radius:12px;padding:12px 8px 26px;min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.pick[aria-pressed=true]{border-color:var(--amber)}
+.pick .h{font-weight:800;color:var(--amber);font-size:15px;line-height:1.15}
+.pick .l{font-size:13px;color:var(--ink);white-space:pre-line;line-height:1.3}
+.pick .tag{position:absolute;left:8px;bottom:6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pick .keep{position:absolute;right:4px;bottom:2px;border:0;background:none;color:var(--muted);font-size:12px;padding:4px 6px}
+.pick .keep.done{color:var(--amber)}
+.shimmer{height:92px;border-radius:12px;background:linear-gradient(90deg,var(--paper2),#26221d,var(--paper2));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+details{background:var(--paper);border:1px solid var(--line);border-radius:16px}
+details>summary{list-style:none;padding:13px 14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
+details>summary::after{content:"＋";color:var(--muted)}
+details[open]>summary::after{content:"−"}
+details>.in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+.field input,.field textarea,.field select{background:var(--paper2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;color:var(--ink);width:100%}
+.field textarea{min-height:64px;resize:vertical}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.toggle input{accent-color:var(--amber);width:18px;height:18px}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:10px max(14px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
+.dock .in{max-width:560px;margin:0 auto;display:flex;gap:8px}
+.dock .primary{flex:1}
+.cap{white-space:pre-wrap;font-size:14px;background:var(--paper2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.lib-item{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.lib-item:first-child{border-top:0}
+.lib-item .t{flex:1;min-width:0}
+.lib-item .h{font-weight:800;color:var(--amber)}
+.lib-item .l{white-space:pre-line;font-size:14px}
+.lib-item .m{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.lib-item button{border:0;background:none;color:var(--muted);padding:4px 6px}
+.small{font-size:12px;color:var(--muted)}
+a{color:var(--amber)}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:420px;width:calc(100% - 28px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:#2a251f;color:var(--ink);padding:9px 14px;border-radius:999px;font-size:13px;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">कही<small>words on photos</small></div>
+    <div class="sp"></div>
+    <button class="ghost" id="installBtn" hidden>Install app</button>
+    <button class="ghost" id="aiBtn">AI</button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="studio">Studio</button>
+    <button role="tab" aria-selected="false" data-tab="library">Words library</button>
+  </div>
+
+  <!-- STUDIO -->
+  <section id="studio" class="wrap" style="gap:14px">
+    <div class="card empty" id="pickPhoto">
+      <h1>Your photo.<br>Your words.</h1>
+      <p>Choose a quiet photo: mist, rain, sky, water, an empty wall. Put your own lines on it, or one from the starter collection, sized for Instagram. Free, no sign-up, and your words stay on your phone.</p>
+      <button class="primary" id="chooseBtn">Choose a photo</button>
+      <span class="small">Or share a photo from your Gallery to कही once the app is installed.</span>
+    </div>
+
+    <div id="editor" hidden class="wrap" style="gap:12px">
+      <div class="stage" id="stage"><canvas id="cv" width="1080" height="1350"></canvas><div class="hint" id="hint">Drag to move · pinch to resize</div></div>
+
+      <div class="row" style="justify-content:space-between">
+        <div class="seg" id="fmtSeg">
+          <button data-fmt="4:5" aria-pressed="true">Post 4:5</button>
+          <button data-fmt="9:16" aria-pressed="false">Story 9:16</button>
+          <button data-fmt="1:1" aria-pressed="false">1:1</button>
+        </div>
+        <div class="seg" id="dragSeg">
+          <button data-drag="text" aria-pressed="true">Words</button>
+          <button data-drag="photo" aria-pressed="false">Photo</button>
+        </div>
+      </div>
+      <label class="sl" id="zoomRow"><span>Zoom</span><input type="range" id="zoom" min="1" max="2.5" step="0.01" value="1"></label>
+
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="chips" id="langChips">
+          <button class="chip" data-lang="mix" aria-pressed="true">Mix</button>
+          <button class="chip" data-lang="English" aria-pressed="false">English</button>
+          <button class="chip" data-lang="Hinglish" aria-pressed="false">Hinglish</button>
+          <button class="chip" data-lang="Hindi" aria-pressed="false">हिंदी</button>
+          <button class="chip" data-lang="Telugu" aria-pressed="false">తెలుగు</button>
+          <button class="chip" data-lang="Tenglish" aria-pressed="false">Tenglish</button>
+        </div>
+        <div class="row">
+          <button class="primary" id="findBtn" style="flex:1">Find words for this photo</button>
+          <button class="btn" id="shuffleBtn" title="A random line from your library">Shuffle</button>
+        </div>
+        <div class="status" id="status"></div>
+        <div class="read" id="read" hidden></div>
+        <div class="picks" id="picks"></div>
+      </div>
+
+      <details open>
+        <summary>Words</summary>
+        <div class="in">
+          <label class="field">Headline (one word works too)<input id="fHead" maxlength="60" autocomplete="off"></label>
+          <label class="field">Line (leave empty for a single word; press Enter for a new line)<textarea id="fLine" maxlength="500"></textarea></label>
+          <div class="row">
+            <label class="field" style="flex:1">Emoji (optional, one)<input id="fEmoji" maxlength="8" autocomplete="off"></label>
+            <button class="btn" id="saveWords" style="align-self:flex-end">＋ Library</button>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Style</summary>
+        <div class="in">
+          <div class="field">Fonts<div class="chips" id="pairChips"></div></div>
+          <div class="field">Headline colour<div class="chips" id="hcChips"></div></div>
+          <div class="field">Line colour<div class="chips" id="lcChips"></div></div>
+          <label class="sl"><span>Text size</span><input type="range" id="size" min="0.4" max="2.5" step="0.01" value="1"></label>
+          <label class="sl"><span>Darken</span><input type="range" id="shade" min="0" max="0.6" step="0.01" value="0.12"></label>
+          <label class="sl"><span>Film fade</span><input type="range" id="fade" min="0" max="0.35" step="0.01" value="0"></label>
+          <label class="toggle"><input type="checkbox" id="shadow" checked> Soft shadow behind words</label>
+          <label class="toggle"><input type="checkbox" id="showCredit" checked> Show the writer's name under starter lines</label>
+          <div class="field">Sign your post
+            <div class="chips" id="acctChips">
+              <button class="chip" data-acct="mine">With my name</button>
+              <button class="chip" data-acct="none">No mark</button>
+            </div>
+          </div>
+          <label class="field" id="markField">Your name (any script: English, हिंदी, తెలుగు)<input id="markInput" maxlength="30" autocomplete="off" placeholder="e.g. कही"></label>
+          <label class="field" id="handleField">Instagram handle (optional)<input id="handleInput" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@yourname"></label>
+          <label class="toggle" id="handleToggle"><input type="checkbox" id="handle" checked> <span id="handleLabel">Show the handle</span></label>
+          <button class="btn" id="placeBtn" disabled>Move words to the empty space</button>
+        </div>
+      </details>
+
+      <div class="card" id="capCard" hidden style="display:flex;flex-direction:column;gap:8px">
+        <div class="row" style="justify-content:space-between"><strong>Caption</strong><button class="ghost" id="copyCap">Copy</button></div>
+        <div class="cap" id="cap" contenteditable="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="library" hidden class="wrap" style="gap:14px">
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <strong>Add words</strong>
+      <span class="small">Your own lines, lyrics, poems and notes. They're saved on this phone only: nobody else can see them. Find words picks from these first.</span>
+      <label class="field">Headline<input id="aHead" maxlength="60" autocomplete="off"></label>
+      <label class="field">Line<textarea id="aLine" maxlength="500"></textarea></label>
+      <label class="toggle"><input type="checkbox" id="aMine" checked> I wrote this</label>
+      <button class="primary" id="addBtn">Add to library</button>
+    </div>
+    <details>
+      <summary>Paste many at once</summary>
+      <div class="in">
+        <span class="small">One per line. Write <b>Headline | line</b>, or just the line. Use <b>/</b> inside a line for a line break.</span>
+        <textarea id="bulk" class="cap" style="min-height:120px" placeholder="Unsent | I wrote it all down / and never pressed send&#10;Almost&#10;Kaash | ek baar palat ke dekha hota"></textarea>
+        <button class="btn" id="bulkBtn">Add all</button>
+      </div>
+    </details>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <strong id="libCount">Library</strong>
+        <div class="row">
+          <button class="ghost" id="exportBtn">Export</button>
+          <button class="ghost" id="importBtn">Import</button>
+        </div>
+      </div>
+      <div class="chips" id="libFilter" style="margin-bottom:8px">
+        <button class="chip" data-f="all" aria-pressed="true">All</button>
+        <button class="chip" data-f="mine" aria-pressed="false">Mine</button>
+        <button class="chip" data-f="ai" aria-pressed="false">Starter</button>
+      </div>
+      <div id="libList"></div>
+    </div>
+  </section>
+</div>
+
+<div class="dock" id="dock" hidden>
+  <div class="in">
+    <button class="btn" id="newBtn">New photo</button>
+    <button class="btn" id="saveBtn">Save</button>
+    <button class="primary" id="shareBtn">Share</button>
+  </div>
+</div>
+
+<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<dialog id="aiDlg">
+  <form method="dialog" style="display:flex;flex-direction:column;gap:12px">
+    <strong>AI suggestions (optional)</strong>
+    <span class="small">Without AI, <b>Find words</b> picks from your library and finds the calm part of the photo on your phone. Add a free Gemini key and the AI also reads the photo and writes new lines for it.</span>
+    <label class="field" id="keyField">Your Gemini API key<input id="apiKey" autocomplete="off" placeholder="AIza…"></label>
+    <span class="small" id="keyHelp">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It stays on this phone and is only sent to Google.</span>
+    <div class="row" style="justify-content:flex-end"><button class="ghost" id="clearKey" value="clear">Remove key</button><button class="ghost" value="cancel">Close</button><button class="primary" id="saveAI" value="ok">Save</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200);}
+
+/* ---------------- fonts ---------------- */
+const PAIRS=[
+  {name:"Classic",   head:{fam:"Montserrat",w:800,ls:.01,k:1},              line:{fam:"Dancing Script",w:600,k:1.18}},
+  {name:"Poster",    head:{fam:"Bebas Neue",w:400,ls:.05,k:1.3,up:true},     line:{fam:"Caveat",w:500,k:1.32}},
+  {name:"Letter",    head:{fam:"Courier Prime",w:700,ls:0,k:.95},             line:{fam:"Reenie Beanie",w:400,k:1.5}},
+  {name:"Soft",      head:{fam:"Playfair Display",w:700,it:true,ls:0,k:1.05}, line:{fam:"Homemade Apple",w:400,k:.86}},
+  {name:"Editorial", head:{fam:"Cormorant Garamond",w:700,ls:.01,k:1.2},      line:{fam:"Pinyon Script",w:400,k:1.3}},
+  {name:"Bold",      head:{fam:"Archivo Black",w:400,ls:0,k:.95},             line:{fam:"Shadows Into Light",w:400,k:1.2}},
+  {name:"Clean",     head:{fam:"Josefin Sans",w:700,ls:.12,k:.95,up:true},    line:{fam:"Allura",w:400,k:1.45}},
+  {name:"Diary",     head:{fam:"DM Serif Display",w:400,ls:0,k:1.05},         line:{fam:"Indie Flower",w:400,k:1.1}},
+  {name:"Marker",    head:{fam:"Permanent Marker",w:400,ls:0,k:.95},          line:{fam:"Satisfy",w:400,k:1.2}},
+  {name:"Mono",      head:{fam:"Space Mono",w:700,ls:0,k:.85},                line:{fam:"La Belle Aurore",w:400,k:1.25}},
+];
+/* Hindi and Telugu get their own fonts; each English pair maps to one of three sets. */
+const INDIC={
+  deva:[{head:{fam:"Rozha One",w:400,ls:0,k:1.08}, line:{fam:"Kalam",w:400,k:1.08}},
+        {head:{fam:"Yatra One",w:400,ls:0,k:1.05}, line:{fam:"Amita",w:400,k:1.02}},
+        {head:{fam:"Khand",w:600,ls:0,k:1.15},     line:{fam:"Tillana",w:500,k:1.05}}],
+  telu:[{head:{fam:"Baloo Tammudu 2",w:700,ls:0,k:1}, line:{fam:"Gurajada",w:400,k:1.45}},
+        {head:{fam:"Ramaraja",w:400,ls:0,k:1.15},       line:{fam:"Mallanna",w:400,k:1.3}},
+        {head:{fam:"NTR",w:400,ls:0,k:1.1},             line:{fam:"Timmana",w:400,k:1.35}}],
+};
+const scriptOf=t=>/[ఀ-౿]/.test(t)?"telu":/[ऀ-ॿ]/.test(t)?"deva":"latn";
+function spec(kind,text){
+  const sc=scriptOf(text);
+  return sc==="latn"?PAIRS[S.pair][kind]:INDIC[sc][S.pair%3][kind];
+}
+function fontStr(f,px){return `${f.it?"italic ":""}${f.w} ${Math.round(px)}px "${f.fam}", "Rozha One", "Kalam", "Gurajada", sans-serif`;}
+
+/* ---------------- state ---------------- */
+const DIMS={"4:5":[1080,1350],"9:16":[1080,1920],"1:1":[1080,1080]};
+const HEAD_COLOURS=["#F2B84B","#FFFFFF","#F3E6CF","#D4AF37","#F4A67A","#E9A1A1","#D9667A","#B3261E","#C3B1E1","#9FC3E8","#6FC3B2","#A8C69F","#BDBDBD","#1B1714"];
+const LINE_COLOURS=HEAD_COLOURS;
+const saved=JSON.parse(store.get("kh-style")||"{}");
+const S=Object.assign({fmt:"4:5",pair:0,hc:"#F2B84B",lc:"#FFFFFF",size:1,shade:.12,fade:0,shadow:true,handle:true,lang:"mix",acct:"mine",handles:{},marks:{},showCredit:true},saved,
+  {img:null,iw:0,ih:0,zoom:1,ox:0,oy:0,tx:.5,ty:.3,head:"",line:"",emoji:"",credit:"",space:null,drag:"text"});
+S.handles=Object.assign({mine:""},S.handles||{});S.marks=Object.assign({mine:""},S.marks||{});
+const handleOf=()=>{let h=(S.handles[S.acct]||"").trim();if(h&&!h.startsWith("@"))h="@"+h;return h;};
+function saveStyle(){const {fmt,pair,hc,lc,size,shade,fade,shadow,handle,lang,acct,handles,marks,showCredit}=S;store.set("kh-style",JSON.stringify({fmt,pair,hc,lc,size,shade,fade,shadow,handle,lang,acct,handles,marks,showCredit}));}
+
+/* ---------------- render ---------------- */
+const cv=$("#cv"), ctx=cv.getContext("2d");
+let geo=null; // last layout, for hit testing
+function crop(W,H){
+  const sc=Math.max(W/S.iw,H/S.ih)*S.zoom, dw=S.iw*sc, dh=S.ih*sc;
+  return {dw,dh,dx:-(dw-W)*(S.ox+1)/2,dy:-(dh-H)*(S.oy+1)/2};
+}
+function wrap(c,text,maxW){
+  const out=[];
+  for(const para of String(text).split("\n")){
+    const words=para.split(/\s+/).filter(Boolean);let cur="";
+    for(const w of words){const t=cur?cur+" "+w:w; if(c.measureText(t).width>maxW&&cur){out.push(cur);cur=w;}else cur=t;}
+    out.push(cur);
+  }
+  return out.filter((l,i,a)=>l||a.length===1);
+}
+function drawTo(c,W,H){
+  c.save();c.fillStyle="#000";c.fillRect(0,0,W,H);
+  if(S.img){const k=crop(W,H);c.drawImage(S.img,k.dx,k.dy,k.dw,k.dh);}
+  if(S.fade>0){c.fillStyle=`rgba(236,222,200,${S.fade*.55})`;c.globalCompositeOperation="screen";c.fillRect(0,0,W,H);c.globalCompositeOperation="source-over";}
+  if(S.shade>0){c.fillStyle=`rgba(8,6,4,${S.shade})`;c.fillRect(0,0,W,H);}
+
+  const head=(S.head||"").trim(), line=(S.line||"").trim(), emoji=(S.emoji||"").trim();
+  const maxW=W*.78, single=!line;
+  const hs=spec("head",head), ls=spec("line",line);
+  const markOf=()=>S.acct==="none"?"":(S.marks[S.acct]||"").trim();
+  const signed=!!(markOf()||(S.acct!=="none"&&S.handle&&handleOf()));
+  const sigTop=signed?(S.fmt==="9:16"?H*.80:H-W*.13):H-W*.05;
+  const build=m=>{
+  const hpx=W*(single?.13:.082)*S.size*hs.k*m, lpx=W*.05*S.size*ls.k*m;
+  const blocks=[];
+    if(head){
+    c.font=fontStr(hs,hpx);c.letterSpacing=(scriptOf(head)==="latn"?hs.ls*hpx:0)+"px";
+    const txt=hs.up&&scriptOf(head)==="latn"?head.toUpperCase():head;
+    const ls_=wrap(c,txt+(single&&emoji?" "+emoji:""),maxW);
+    blocks.push({font:fontStr(hs,hpx),lsp:c.letterSpacing,lines:ls_,lh:hpx*1.06,col:S.hc});
+  }
+    if(line){
+    c.font=fontStr(ls,lpx);c.letterSpacing="0px";
+    blocks.push({font:fontStr(ls,lpx),lsp:"0px",lines:wrap(c,line+(emoji?" "+emoji:""),maxW),lh:lpx*1.38,col:S.lc,gapBefore:head?hpx*.32:0});
+  }
+    if(S.credit&&S.showCredit&&(line||head)){
+    const cpx=W*.024*Math.max(.8,Math.min(1.3,S.size))*m;
+    blocks.push({font:`italic 500 ${Math.round(cpx)}px "Hanken Grotesk", sans-serif`,lsp:"0px",lines:["— "+S.credit.split(" · ")[0]],lh:cpx*1.5,col:line?S.lc:S.hc,gapBefore:cpx*.6,alpha:.78});
+  }
+    if(!head&&!line&&emoji){blocks.push({font:`${W*.08}px sans-serif`,lsp:"0px",lines:[emoji],lh:W*.1,col:"#fff"});}
+  return blocks;};
+  const height=bl=>bl.reduce((t,b)=>t+(b.gapBefore||0)+b.lines.length*b.lh,0);
+  /* Too big for the frame (e.g. after a big pinch)? Shrink to fit. */
+  let blocks=build(1);const avail=sigTop-W*.1;
+  if(height(blocks)>avail)blocks=build(Math.max(.3,avail/height(blocks)*.97));
+  const total=height(blocks);
+  let y=Math.max(W*.04,Math.min(Math.max(S.ty*H-total/2,W*.06),sigTop-total-W*.03));
+  /* Keep every line inside the frame, wherever the words are dragged. */
+  let widest=0;for(const b of blocks){c.font=b.font;c.letterSpacing=b.lsp;for(const l of b.lines)widest=Math.max(widest,c.measureText(l).width);}
+  c.letterSpacing="0px";const half=Math.min(W/2,widest/2+W*.05);
+  const x=Math.min(Math.max(S.tx*W,half),W-half);
+  geo={x,y,w:maxW,h:total};
+  c.textAlign="center";c.textBaseline="alphabetic";
+  if(S.shadow){c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=W*.014;c.shadowOffsetY=W*.002;}
+  for(const b of blocks){
+    y+=b.gapBefore||0;c.font=b.font;c.letterSpacing=b.lsp;c.fillStyle=b.col;c.globalAlpha=b.alpha||1;
+    for(const l of b.lines){c.fillText(l,x,y+b.lh*.8);y+=b.lh;}
+  }
+  c.globalAlpha=1;
+  c.letterSpacing="0px";
+  const my=S.fmt==="9:16"?H*.86:H-W*.06, hd=handleOf(), showH=S.handle&&hd;
+  c.shadowBlur=S.shadow?W*.01:0;c.fillStyle="#F3E6CF";
+  const mk=markOf();
+  if(mk){
+    c.globalAlpha=.82;c.font=`400 ${Math.round(W*.034)}px "Rozha One", "Hanken Grotesk", serif`;c.fillText(mk,W/2,my-(showH?W*.022:0));
+    if(showH){c.globalAlpha=.6;c.font=`500 ${Math.round(W*.017)}px "Hanken Grotesk", sans-serif`;c.letterSpacing=(W*.004)+"px";c.fillText(hd,W/2,my+W*.012);}
+  }else if(S.acct!=="none"&&showH){
+    c.globalAlpha=.72;c.font=`600 ${Math.round(W*.022)}px "Hanken Grotesk", sans-serif`;c.letterSpacing=(W*.005)+"px";c.fillText(hd,W/2,my);
+  }
+  c.globalAlpha=1;c.letterSpacing="0px";
+  c.restore();
+}
+let rq=0;
+function render(){
+  cancelAnimationFrame(rq);
+  rq=requestAnimationFrame(()=>{
+    const [W,H]=DIMS[S.fmt];
+    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+    drawTo(ctx,W,H);ensureFonts();
+  });
+}
+/* Load the fonts the current words need, then draw again. */
+const fontsAsked=new Set();
+function ensureFonts(){
+  const need=[[spec("head",S.head||"A"),S.head||"A"],[spec("line",S.line||"a"),S.line||"a"],[{fam:"Rozha One",w:400},(S.marks.mine||"")+"कही"],[{fam:"Hanken Grotesk",w:500},"@— Frankie"],[{fam:"Hanken Grotesk",w:600},"@a"]];
+  for(const [f,t] of need){
+    const key=f.fam+f.w+(f.it?"i":"")+scriptOf(t);
+    if(fontsAsked.has(key))continue;fontsAsked.add(key);
+    document.fonts.load(fontStr(f,40),t).then(r=>{if(r.length)render();}).catch(()=>{});
+  }
+}
+
+/* ---------------- photo ---------------- */
+async function loadPhoto(blob){
+  try{
+    let bmp;
+    try{bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});}
+    catch{bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob);});}
+    const iw=bmp.width,ih=bmp.height,k=Math.min(1,2600/Math.max(iw,ih));
+    const oc=document.createElement("canvas");oc.width=Math.round(iw*k);oc.height=Math.round(ih*k);
+    oc.getContext("2d").drawImage(bmp,0,0,oc.width,oc.height);
+    Object.assign(S,{img:oc,iw:oc.width,ih:oc.height,zoom:1,ox:0,oy:0,tx:.5,ty:.3,space:null});
+    $("#zoom").value=1;$("#placeBtn").disabled=true;
+    $("#pickPhoto").hidden=true;$("#editor").hidden=false;$("#dock").hidden=false;
+    $("#hint").style.opacity=1;setTimeout(()=>$("#hint").style.opacity=0,3500);
+    if(!S.head&&!S.line){const p=randomFromLib();if(p)applyWords(p,false);}
+    render();findWords();
+  }catch(e){
+    toast("Couldn't open that photo. If it's HEIC, share it as JPG first.");
+  }
+}
+$("#chooseBtn").onclick=()=>$("#file").click();
+$("#newBtn").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)loadPhoto(f);};
+(async()=>{
+  if(new URLSearchParams(location.search).get("shared")!=="1")return;
+  history.replaceState(null,"","/");
+  try{const c=await caches.open("kh-share");const r=await c.match("/shared-photo");if(r){await loadPhoto(await r.blob());c.delete("/shared-photo");}}catch{}
+})();
+
+/* ---------------- dragging and pinching ----------------
+   One finger: move the words (or the photo).
+   Two fingers: pinch to resize the words (or zoom the photo in Photo mode). */
+const pts=new Map();let drag=null,pinch=null;
+const stage=$("#stage");
+const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1;};
+function startDrag(e){const r=cv.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,k:cv.width/r.width,tx:S.tx,ty:S.ty,ox:S.ox,oy:S.oy};}
+stage.addEventListener("pointerdown",e=>{
+  if(!S.img)return;try{stage.setPointerCapture(e.pointerId);}catch{}
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});$("#hint").style.opacity=0;
+  if(pts.size===1)startDrag(e);
+  else if(pts.size===2){drag=null;pinch={d:dist(),size:S.size,zoom:S.zoom};}
+});
+stage.addEventListener("pointermove",e=>{
+  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pts.size>=2){
+    const f=dist()/pinch.d;
+    if(S.drag==="text"){S.size=Math.min(2.5,Math.max(.4,pinch.size*f));$("#size").value=S.size;}
+    else{S.zoom=Math.min(2.5,Math.max(1,pinch.zoom*f));$("#zoom").value=S.zoom;}
+    render();return;
+  }
+  if(!drag)return;
+  const [W,H]=DIMS[S.fmt],dx=(e.clientX-drag.x)*drag.k,dy=(e.clientY-drag.y)*drag.k;
+  if(S.drag==="text"){S.tx=Math.min(.9,Math.max(.1,drag.tx+dx/W));S.ty=Math.min(.95,Math.max(.05,drag.ty+dy/H));}
+  else{const k=crop(W,H),sx=k.dw-W,sy=k.dh-H;
+    if(sx>1)S.ox=Math.min(1,Math.max(-1,drag.ox-2*dx/sx));
+    if(sy>1)S.oy=Math.min(1,Math.max(-1,drag.oy-2*dy/sy));}
+  render();
+});
+["pointerup","pointercancel"].forEach(t=>stage.addEventListener(t,e=>{
+  pts.delete(e.pointerId);
+  if(pts.size<2&&pinch){pinch=null;saveStyle();}
+  if(pts.size===1){const [id,p]=[...pts.entries()][0];startDrag({clientX:p.x,clientY:p.y});}
+  if(!pts.size)drag=null;
+}));
+
+/* ---------------- controls ---------------- */
+function segInit(sel,attr,get,set){
+  $$(sel+" button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset[attr]===get()));
+    b.onclick=()=>{$$(sel+" button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));set(b.dataset[attr]);};});
+}
+segInit("#fmtSeg","fmt",()=>S.fmt,v=>{S.fmt=v;saveStyle();render();});
+segInit("#dragSeg","drag",()=>S.drag,v=>{S.drag=v;$("#hint").textContent=v==="text"?"Drag to move · pinch to resize":"Drag to move · pinch to zoom";$("#hint").style.opacity=1;setTimeout(()=>$("#hint").style.opacity=0,1800);});
+$$("#langChips .chip").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.lang===S.lang));
+  b.onclick=()=>{$$("#langChips .chip").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));S.lang=b.dataset.lang;saveStyle();};});
+$("#zoom").oninput=e=>{S.zoom=+e.target.value;render();};
+function chipRow(el,items,isOn,onPick,mk){
+  el.innerHTML="";items.forEach((it,i)=>{const b=mk(it,i);b.setAttribute("aria-pressed",String(isOn(it,i)));
+    b.onclick=()=>{onPick(it,i);[...el.children].forEach((x,j)=>x.setAttribute("aria-pressed",String(isOn(items[j],j))));saveStyle();render();};el.appendChild(b);});
+}
+chipRow($("#pairChips"),PAIRS,(p,i)=>i===S.pair,(p,i)=>S.pair=i,p=>{const b=document.createElement("button");b.className="chip";
+  b.innerHTML=`<span style="font-family:'${p.head.fam}';font-weight:${p.head.w};${p.head.it?"font-style:italic;":""}">${p.name}</span> <span style="font-family:'${p.line.fam}'">+ script</span>`;return b;});
+const swatch=c=>{const b=document.createElement("button");b.className="sw";b.style.background=c;b.title=c;return b;};
+function colourRows(){
+  chipRow($("#hcChips"),HEAD_COLOURS,c=>c===S.hc,c=>S.hc=c,swatch);
+  chipRow($("#lcChips"),LINE_COLOURS,c=>c===S.lc,c=>S.lc=c,swatch);
+  /* Any colour: a picker at the end of each row */
+  [["#hcChips","hc"],["#lcChips","lc"]].forEach(([sel,k])=>{
+    const lab=document.createElement("label");lab.className="sw pick-any";lab.title="Any colour";
+    const custom=!HEAD_COLOURS.includes(S[k]);lab.setAttribute("aria-pressed",String(custom));
+    lab.style.background=custom?S[k]:"conic-gradient(#f2b84b,#e9a1a1,#c3b1e1,#9fc3e8,#6fc3b2,#a8c69f,#f2b84b)";
+    const inp=document.createElement("input");inp.type="color";inp.value=S[k];
+    inp.oninput=e=>{S[k]=e.target.value;lab.style.background=S[k];[...$(sel).children].forEach(x=>x.setAttribute("aria-pressed",String(x===lab)));saveStyle();render();};
+    lab.appendChild(inp);$(sel).appendChild(lab);
+  });
+}
+colourRows();
+[["size","size"],["shade","shade"],["fade","fade"]].forEach(([id,k])=>{$("#"+id).value=S[k];$("#"+id).oninput=e=>{S[k]=+e.target.value;saveStyle();render();};});
+function acctUI(){
+  $$("#acctChips .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.acct===S.acct)));
+  const none=S.acct==="none";$("#handleField").hidden=none;$("#handleToggle").hidden=none;$("#markField").hidden=none;
+  $("#handleInput").value=S.handles[S.acct]||"";$("#markInput").value=S.marks[S.acct]||"";
+  $("#handleLabel").textContent="Show the handle";
+}
+$$("#acctChips .chip").forEach(b=>b.onclick=()=>{S.acct=b.dataset.acct;acctUI();saveStyle();render();});
+$("#handleInput").oninput=e=>{S.handles[S.acct]=e.target.value.trim();saveStyle();render();};
+$("#markInput").oninput=e=>{S.marks[S.acct]=e.target.value.trim();saveStyle();render();};
+acctUI();
+["shadow","handle","showCredit"].forEach(k=>{$("#"+k).checked=S[k];$("#"+k).onchange=e=>{S[k]=e.target.checked;saveStyle();render();};});
+$("#fHead").oninput=e=>{S.head=e.target.value;S.credit="";updateCaption();render();markPicks();};
+$("#fLine").oninput=e=>{S.line=e.target.value;S.credit="";updateCaption();render();markPicks();};
+$("#fEmoji").oninput=e=>{S.emoji=e.target.value;render();};
+$("#placeBtn").onclick=()=>placeInSpace();
+function placeInSpace(){
+  if(!S.space)return;const [W,H]=DIMS[S.fmt],k=crop(W,H);
+  S.tx=Math.min(.82,Math.max(.18,(k.dx+S.space.x*k.dw)/W));
+  S.ty=Math.min(.82,Math.max(.12,(k.dy+S.space.y*k.dh)/H));render();
+}
+function applyWords(p,rerender=true){
+  S.head=p.h||"";S.line=(p.l||"").replace(/\\n/g,"\n");S.emoji=p.e||"";S.credit=p.by||"";updateCaption();
+  $("#fHead").value=S.head;$("#fLine").value=S.line;$("#fEmoji").value=S.emoji;
+  if(rerender)render();markPicks();
+}
+
+/* ---------------- words library ---------------- */
+/* Starter lines by Frankie (@Frank), from his songs and notes. Credited wherever they're used. */
+const SEED=[{"id": "st-01", "h": "I'd Rather Have You", "l": "I'd rather have you like this\nThan lose you for a dream\nThat never comes true", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-02", "h": "Quietly in My Heart", "l": "So I'll keep you quietly\nIn my heart", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-03", "h": "Moon", "l": "You're always there\nBut never here\nYou're beautiful\nBut never mine", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-04", "h": "Every Day", "l": "Every day I miss your smile\nEvery day I miss your voice", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-05", "h": "It Is Okay", "l": "It's okay to not be anyone's first choice\nEverything will be okay", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-06", "h": "Ye Aasmaan", "l": "Ye aasmaan toote\nYe dharti phoote\nPar is dil se\nTu na chhoote", "lang": "hinglish", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-07", "h": "Another life", "l": "Maybe in another life\nWe don't miss the signs\nMaybe you're here\nAnd you're mine", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-08", "h": "Once", "l": "I hope I crossed your mind once\nEven for a second\nThat would be fine", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-09", "h": "Fine", "l": "I pretend I'm fine\nLike I've moved along\nBut every quiet second\nProves me wrong", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-10", "h": "The Art of Waiting", "l": "I wait\nAnd I keep waiting for your message\nAnd it never comes", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-11", "h": "Oh My Heart", "l": "She is not someone\nWho is easy to forget", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-12", "h": "Ek-Tarfa Baatein", "l": "Ek-tarfa baatein hoti rehti hain\nWoh sab keh deta hoon\nJo hum kabhi keh na paaye", "lang": "hinglish", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-13", "h": "Already home", "l": "If loving you is all I know\nThen I'm already home", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-14", "h": "Walk You to the Moon", "l": "As long as I am with you\nI can walk you to the moon", "lang": "en", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-15", "h": "Yaadein", "l": "Muskaan se aansu tak\nHasi se rone tak", "lang": "hinglish", "mine": false, "by": "Frankie · @Frank"}, {"id": "st-16", "h": "Still you", "l": "Out of all the lives I could've lived\nI still found you", "lang": "en", "mine": false, "by": "Frankie · @Frank"}];
+let LIB=(()=>{let v=null;try{v=JSON.parse(store.get("kh-words-v1"));}catch{}if(!Array.isArray(v))v=[];
+  /* Add any starter lines this phone hasn't seen yet, without bringing back ones you deleted. */
+  let seen=[];try{seen=JSON.parse(store.get("kh-seen-seeds"))||[];}catch{}
+  const fresh=SEED.filter(x=>!seen.includes(x.id)&&!v.some(y=>y.id===x.id));
+  v=[...v,...fresh];store.set("kh-seen-seeds",JSON.stringify([...new Set([...seen,...SEED.map(x=>x.id)])]));
+  store.set("kh-words-v1",JSON.stringify(v));return v;})();
+const saveLib=()=>{store.set("kh-words-v1",JSON.stringify(LIB));renderLib();};
+const guessLang=t=>{const s=scriptOf(t);return s==="deva"?"hi":s==="telu"?"te":"en";};
+const norm=s=>String(s||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+function addToLib(h,l,mine,by){
+  h=(h||"").trim();l=(l||"").trim();if(!h&&!l)return false;
+  if(LIB.some(x=>norm(x.h)===norm(h)&&norm(x.l)===norm(l)))return false;
+  LIB.unshift({id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),h,l,lang:guessLang(h+l),mine:!!mine,...(by?{by}:{})});saveLib();return true;
+}
+function randomFromLib(){
+  const pool=LIB.filter(x=>langOK(x));const p=(pool.length?pool:LIB)[Math.floor(Math.random()*(pool.length||LIB.length))];
+  return p?{h:p.h,l:p.l,by:p.by}:null;
+}
+function langOK(x){
+  const m={English:"en",Hindi:"hi",Hinglish:"hinglish",Telugu:"te",Tenglish:"tenglish"}[S.lang];
+  return !m||x.lang===m||(m==="en"&&!x.lang);
+}
+$("#shuffleBtn").onclick=()=>{const p=randomFromLib();if(p)applyWords(p);else toast("Add your lines in the Words library tab");};
+$("#saveWords").onclick=()=>toast(addToLib(S.head,S.line,true)?"Added to your library":"Already in your library");
+let libFilter="all";
+$$("#libFilter .chip").forEach(b=>b.onclick=()=>{libFilter=b.dataset.f;$$("#libFilter .chip").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderLib();});
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function renderLib(){
+  const items=LIB.filter(x=>libFilter==="all"||(libFilter==="mine"?x.mine:!x.mine));
+  $("#libCount").textContent=`Library · ${LIB.length} (${LIB.filter(x=>x.mine).length} yours)`;
+  $("#libList").innerHTML=items.length?items.map(x=>`<div class="lib-item" data-id="${x.id}"><div class="t">${x.h?`<div class="h">${esc(x.h)}</div>`:""}${x.l?`<div class="l">${esc(x.l)}</div>`:""}<div class="m">${x.by?"by "+esc(x.by):x.mine?"yours":"saved"} · ${esc(x.lang||"")}</div></div><button data-act="use" title="Use on photo">Use</button><button data-act="mine" title="Mark as yours or not">${x.mine?"★":"☆"}</button><button data-act="del" title="Delete">✕</button></div>`).join(""):`<p class="small">Nothing here yet.</p>`;
+}
+$("#libList").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;const id=b.closest(".lib-item").dataset.id,x=LIB.find(i=>i.id===id);if(!x)return;
+  if(b.dataset.act==="del"){if(confirm("Delete these words?")){LIB=LIB.filter(i=>i!==x);saveLib();}}
+  else if(b.dataset.act==="mine"){x.mine=!x.mine;saveLib();}
+  else{applyWords({h:x.h,l:x.l,by:x.by});switchTab("studio");if(!S.img)toast("Now choose a photo");}
+};
+$("#addBtn").onclick=()=>{if(addToLib($("#aHead").value,$("#aLine").value,$("#aMine").checked)){$("#aHead").value="";$("#aLine").value="";toast("Added");}else toast("Empty, or already in the library");};
+$("#bulkBtn").onclick=()=>{
+  let n=0;for(const raw of $("#bulk").value.split("\n")){const t=raw.trim();if(!t)continue;
+    let h="",l="";if(t.includes("|")){[h,l]=t.split("|",2).map(s=>s.trim());}else if(t.split(/\s+/).length<=2)h=t;else l=t;
+    l=l.split(/\s*\/\s*/).join("\n");if(addToLib(h,l,true))n++;}
+  $("#bulk").value="";toast(n?`Added ${n}`:"Nothing new to add");
+};
+$("#exportBtn").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(LIB,null,1)],{type:"application/json"}));a.download="kahi-words.json";a.click();};
+$("#importBtn").onclick=()=>$("#importFile").click();
+$("#importFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const v=JSON.parse(await f.text());if(!Array.isArray(v))throw 0;let n=0;
+    for(const x of v){if(addToLib(x.h??x.head,x.l??x.line,x.mine??true,x.by))n++;}toast(`Imported ${n}`);}catch{toast("That file isn't a Kahi words export");}};
+
+/* ---------------- AI ---------------- */
+const MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash"];
+const aiKey=()=>store.get("kh-key-gemini")||"";
+function refreshAI(){const on=!!aiKey();$("#aiBtn").textContent=on?"AI on":"AI off";$("#aiBtn").classList.toggle("ok",on);}
+$("#aiBtn").onclick=()=>{$("#apiKey").value=aiKey();$("#aiDlg").showModal();};
+$("#saveAI").onclick=e=>{const k=$("#apiKey").value.trim();
+  if(!k){e.preventDefault();$("#keyHelp").innerHTML='Paste a key first. Free key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>';return;}
+  store.set("kh-key-gemini",k);refreshAI();toast("AI is on");};
+$("#clearKey").onclick=()=>{store.del("kh-key-gemini");refreshAI();toast("Key removed");};
+refreshAI();
+
+/* Without AI: find the calmest part of the photo on the phone (lowest detail), and whether it's light or dark. */
+function localSpace(){
+  const n=48,k=n/Math.max(S.iw,S.ih),w=Math.max(8,Math.round(S.iw*k)),h=Math.max(8,Math.round(S.ih*k));
+  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.drawImage(S.img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,L=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  const ww=Math.round(w*.6),wh=Math.round(h*.28);let best=null;
+  for(let y=0;y+wh<=h;y+=Math.max(1,Math.round(h*.05)))for(let x=0;x+ww<=w;x+=Math.max(1,Math.round(w*.05))){
+    let sum=0,sq=0,edge=0;
+    for(let j=y;j<y+wh;j++)for(let i=x;i<x+ww;i++){const v=L[j*w+i];sum+=v;sq+=v*v;if(i>x)edge+=Math.abs(v-L[j*w+i-1]);}
+    const cnt=ww*wh,mean=sum/cnt,sd=Math.sqrt(Math.max(0,sq/cnt-mean*mean)),score=sd+edge/cnt*2+Math.abs((y+wh/2)/h-.3)*6+Math.abs((x+ww/2)/w-.5)*8;
+    if(!best||score<best.score)best={score,x:(x+ww/2)/w,y:(y+wh/2)/h,mean};
+  }
+  return best||{x:.5,y:.3,mean:100};
+}
+function localPicks(){
+  const pool=LIB.filter(langOK),src=pool.length?pool:LIB;
+  return [...src].sort(()=>Math.random()-.5).slice(0,6).map(x=>({h:x.h,l:x.l,e:"",by:x.by,source:x.by?"starter":"library"}));
+}
+let capBase="",capTags="";
+function updateCaption(){
+  const cap=[capBase,S.credit?`Words: ${S.credit.replace(" · "," (")}${S.credit.includes(" · ")?")":""}`:"",capTags].filter(Boolean).join("\n\n");
+  $("#cap").textContent=cap;$("#capCard").hidden=!cap;
+}
+function thumb(){const k=Math.min(1,768/Math.max(S.iw,S.ih)),c=document.createElement("canvas");c.width=Math.round(S.iw*k);c.height=Math.round(S.ih*k);
+  c.getContext("2d").drawImage(S.img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.82).split(",")[1];}
+function libSample(){
+  const mine=LIB.filter(x=>x.mine),rest=LIB.filter(x=>!x.mine).sort(()=>Math.random()-.5);
+  return [...mine.slice(0,140),...rest].slice(0,160).map(x=>x.l?{h:x.h,l:x.l}:{h:x.h});
+}
+function prompt(){
+  const lang=S.lang==="mix"?"Mix languages across the picks: English, Hinglish (Hindi in Roman letters), Hindi (Devanagari), Telugu (Telugu script) and Tenglish (Telugu in Roman letters). At least two picks in English.":`Write every pick in ${S.lang}${S.lang==="Hindi"?" (Devanagari script)":S.lang==="Telugu"?" (Telugu script)":S.lang==="Hinglish"?" (Hindi in Roman letters)":S.lang==="Tenglish"?" (Telugu in Roman letters)":""}.`;
+  return `You choose the words for a quiet quote post that someone will put on their own photo: love, longing, heartbreak, hope, the things people rarely say out loud.
+Look at this photo. Pick words that belong on it, like a quiet quote post: a bold 1-3 word headline and usually a short handwritten-style line under it. Sometimes the strongest post is one single word alone.
+
+Language: ${lang}
+
+The person's words library (their own lines, plus a few starter lines by a songwriter). Prefer these. When one genuinely fits this photo, use it with its words copied exactly; for a long entry you may use only its best 2-3 consecutive lines (keep its line breaks as \\n), and you may use its headline or a 1-3 word headline taken from its own words:
+${JSON.stringify(libSample())}
+
+Return JSON only, in this shape:
+{"read":"one short sentence on what the photo feels like",
+ "space":{"x":0.5,"y":0.3,"where":"e.g. the misty sky above the boat"},
+ "light":"dark" or "bright",
+ "picks":[{"h":"headline","l":"line, \\n for one line break, or empty","e":"","source":"library" or "new","lang":"en|hi|hinglish|te|tenglish"}],
+ "caption":"1-2 short lines for the post caption",
+ "tags":["#five","#hashtags"]}
+
+Rules:
+- Exactly 6 picks, best first. At least one is a single word (l empty). Use up to 4 from the library if they truly fit; the rest are new.
+- New words must be original and tied to what is actually in the photo (its light, weather, objects, place, distance). Plain, specific, quiet. No clichés like "broken heart", "pain", "tears", "soulmate", no forced rhymes, no hashtags, no names, no author credits.
+- Headline 1-3 words. For new words: line 14 words or fewer, at most one \\n. Library lines: at most 3 lines.
+- "e" is one emoji or empty. Give an emoji to at most 2 picks, only soft ones (🤍 🌙 🥀 🌧️ 🕊️).
+- "space": centre of the calmest empty area of the photo where words stay readable (sky, water, fog, plain wall, dark shadow), as fractions of width and height from the top-left corner.
+- "light": "bright" if that area is light enough that white text would be hard to read there, otherwise "dark".
+- caption: in a quiet, personal voice, no hashtags, no credits. tags: exactly 5 hashtags for quote and poetry pages, matched to the picks' languages.`;
+}
+async function gemini(payload,model,signal){
+  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:"POST",signal,headers:{"content-type":"application/json","x-goog-api-key":aiKey()},body:JSON.stringify(payload)});
+}
+function parseJSON(t){try{return JSON.parse(t)}catch{}const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1));throw 0;}
+let busy=null,lastPicks=[];
+function setSpace(sp,where,bright){
+  S.space={x:+sp.x,y:+sp.y};$("#placeBtn").disabled=false;$("#placeBtn").textContent="Move words to "+(where?String(where).slice(0,40):"the calm space");placeInSpace();
+  if(bright){S.hc="#1B1714";S.lc="#1B1714";S.shadow=false;}else if(S.hc==="#1B1714"){S.hc="#F2B84B";S.lc="#FFFFFF";S.shadow=true;}
+  $("#shadow").checked=S.shadow;colourRows();
+}
+function findLocal(){
+  const sp=localSpace();setSpace(sp,"the calm space",sp.mean>170);
+  lastPicks=localPicks();capBase="";capTags="";
+  $("#read").hidden=true;$("#status").className="status";
+  if(!lastPicks.length){$("#status").textContent="Your library is empty. Add your lines in the Words library tab, or type them below.";$("#picks").innerHTML="";updateCaption();return;}
+  $("#status").innerHTML='Picked from your words. Tap one to try it, or <b>Find words</b> again for more. Turn on AI (top right) for lines written for this photo.';
+  renderPicks();applyWords(lastPicks[0]);
+}
+async function findWords(){
+  if(!S.img)return;
+  if(!aiKey())return findLocal();
+  if(busy)busy.abort();const ac=new AbortController();busy=ac;
+  const st=$("#status");st.className="status";st.textContent="Reading the photo…";$("#findBtn").disabled=true;
+  $("#picks").innerHTML='<div class="shimmer"></div>'.repeat(4);$("#read").hidden=true;
+  const payload={contents:[{role:"user",parts:[{inline_data:{mime_type:"image/jpeg",data:thumb()}},{text:prompt()}]}],
+    generationConfig:{responseMimeType:"application/json",temperature:1,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:"low"}}};
+  let res=null,err="";
+  for(let i=0;i<MODELS.length;i++){
+    const last=i===MODELS.length-1,t=last?null:setTimeout(()=>ac.abort(),35000);
+    try{
+      res=await gemini(payload,MODELS[i],ac.signal);
+      if(res.status===400&&/thinking/i.test(await res.clone().text())){const p2={...payload,generationConfig:{...payload.generationConfig}};delete p2.generationConfig.thinkingConfig;res=await gemini(p2,MODELS[i],ac.signal);}
+    }catch(e){if(busy!==ac)return;if(last){err="net";break;}continue;}finally{clearTimeout(t);}
+    if(res.ok||![429,500,502,503,504].includes(res.status))break;
+  }
+  if(busy!==ac)return;busy=null;$("#findBtn").disabled=false;
+  try{
+    if(err||!res)throw "The AI couldn't be reached. Check your connection and try again.";
+    const body=await res.json().catch(()=>null);
+    if(!res.ok){
+      if(res.status===429)throw "Your Gemini key is out of free quota for now. Try later, or tap Shuffle to pick from your words.";
+      if(res.status===400||res.status===401||res.status===403)throw "Your Gemini key was refused. Check it under AI (top right).";
+      throw body?.error?.message||"The AI returned an error. Try again.";
+    }
+    const text=(body?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+    const out=parseJSON(text);
+    const picks=(out.picks||[]).filter(p=>p&&(p.h||p.l)).slice(0,6).map(p=>({h:String(p.h||"").trim(),l:String(p.l||"").replace(/\\n/g,"\n").trim(),e:String(p.e||"").trim(),source:p.source==="library"?"library":"new",lang:p.lang||""}));
+    /* Starter lines keep their writer's credit, even when the AI uses only part of one. */
+    for(const p of picks){const hit=p.l&&LIB.find(x=>x.by&&norm(x.l).includes(norm(p.l)));if(hit){p.by=hit.by;p.source="starter";}}
+    if(!picks.length)throw "No words came back. Try again.";
+    lastPicks=picks;
+    if(out.space&&isFinite(out.space.x)&&isFinite(out.space.y))setSpace(out.space,out.space.where,out.light==="bright");
+    if(out.read){$("#read").textContent=out.read;$("#read").hidden=false;}
+    st.textContent="Tap a pick to try it. ☆ keeps a new one in your library.";
+    capBase=out.caption||"";capTags=(out.tags||[]).slice(0,5).join(" ");
+    renderPicks();applyWords(picks[0]);
+  }catch(m){
+    st.className="status err";st.textContent=typeof m==="string"?m:"The reply couldn't be read. Try again.";
+    $("#picks").innerHTML="";
+  }
+}
+function renderPicks(){
+  $("#picks").innerHTML=lastPicks.map((p,i)=>{const inLib=LIB.some(x=>norm(x.h)===norm(p.h)&&norm(x.l)===norm(p.l));
+    return `<button class="pick" data-i="${i}">${p.h?`<div class="h">${esc(p.h)}</div>`:""}${p.l?`<div class="l">${esc(p.l)}</div>`:""}${p.e?`<div>${esc(p.e)}</div>`:""}<span class="tag">${p.by?"by "+esc(p.by.split(" · ")[0]):p.source==="library"?"yours":"new"}${p.l?"":" · one word"}</span>${inLib?'<span class="keep done">★</span>':`<span class="keep" data-keep="${i}" role="button" title="Keep in library">☆</span>`}</button>`;}).join("");
+  markPicks();
+}
+function markPicks(){$$("#picks .pick").forEach(b=>{const p=lastPicks[+b.dataset.i];b.setAttribute("aria-pressed",String(!!p&&p.h===S.head.trim()&&p.l===S.line.trim()));});}
+$("#picks").onclick=e=>{
+  const k=e.target.closest("[data-keep]");
+  if(k){const p=lastPicks[+k.dataset.keep];addToLib(p.h,p.l,false,p.by);toast("Kept in your library");renderPicks();return;}
+  const b=e.target.closest(".pick");if(b)applyWords(lastPicks[+b.dataset.i]);
+};
+$("#findBtn").onclick=findWords;
+$("#copyCap").onclick=async()=>{try{await navigator.clipboard.writeText($("#cap").innerText);toast("Caption copied");}catch{toast("Couldn't copy. Long-press to select it.");}};
+
+/* ---------------- export ---------------- */
+async function exportBlob(){
+  const [W,H]=DIMS[S.fmt],c=document.createElement("canvas");c.width=W;c.height=H;
+  await document.fonts.ready;drawTo(c.getContext("2d"),W,H);
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.95));
+}
+const fname=()=>`kahi-${(S.head||"post").replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,24)}-${S.fmt.replace(":","x")}.jpg`;
+$("#saveBtn").onclick=async()=>{const b=await exportBlob(),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fname();a.click();toast("Saved to Downloads");};
+$("#shareBtn").onclick=async()=>{
+  const b=await exportBlob(),f=new File([b],fname(),{type:"image/jpeg"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.clipboard.writeText($("#cap").innerText||"");}catch{}
+    try{await navigator.share({files:[f]});toast("Caption is on your clipboard: paste it in Instagram");}catch{}
+  }else $("#saveBtn").click();
+};
+
+/* ---------------- tabs, install ---------------- */
+function switchTab(t){$$(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));
+  $("#studio").hidden=t!=="studio";$("#library").hidden=t!=="library";$("#dock").hidden=t!=="studio"||!S.img;if(t==="library")renderLib();}
+$$(".tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+let installEvt=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;$("#installBtn").hidden=false;});
+$("#installBtn").onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$("#installBtn").hidden=true;};
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));
+renderLib();render();
+</script>
+</body>
+</html>
