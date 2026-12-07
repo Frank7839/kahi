@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Rozha+One&family=Montserrat:wght@800&family=Dancing+Script:wght@600&family=Bebas+Neue&family=Caveat:wght@500&family=Courier+Prime:wght@700&family=Reenie+Beanie&family=Playfair+Display:ital,wght@1,700&family=Homemade+Apple&family=Kalam&family=Baloo+Tammudu+2:wght@700&family=Gurajada&family=Cormorant+Garamond:wght@700&family=Pinyon+Script&family=Archivo+Black&family=Shadows+Into+Light&family=Josefin+Sans:wght@700&family=Allura&family=DM+Serif+Display&family=Indie+Flower&family=Permanent+Marker&family=Satisfy&family=Space+Mono:wght@700&family=La+Belle+Aurore&family=Yatra+One&family=Amita&family=Khand:wght@600&family=Tillana:wght@500&family=Ramaraja&family=Mallanna&family=NTR&family=Timmana&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Rozha+One&display=swap">
 <style>
 :root{
   --bg:#0c0b0a; --paper:#161412; --paper2:#1d1a17; --ink:#f1eadf; --muted:#9d9489; --line:#2c2823;
@@ -27,7 +27,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);
   padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
-.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.wrap{width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px;min-width:0}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 header{display:flex;align-items:center;gap:10px}
@@ -48,6 +48,10 @@ header .sp{flex:1}
 .btn{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600}
 .stage{position:relative;border-radius:14px;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
 .stage canvas{display:block;width:100%;height:auto}
+/* Keep the photo in view while you change fonts and colours below it. */
+.stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:4;background:var(--bg);box-shadow:0 10px 18px -8px rgba(0,0,0,.85)}
+.stage canvas{width:auto;max-width:100%;max-height:46vh;margin:0 auto;border-radius:14px}
+@media (min-height:1000px){.stage canvas{max-height:60vh}}
 .hint{position:absolute;left:10px;bottom:10px;font-size:12px;background:rgba(0,0,0,.55);padding:4px 9px;border-radius:999px;color:#ddd;pointer-events:none;transition:opacity .4s}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -57,6 +61,10 @@ label.sl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut
 label.sl span{min-width:62px}
 input[type=range]{flex:1;accent-color:var(--amber)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+html,body{overflow-x:clip}
+.field,details>.in,.card{min-width:0}
+.strip{width:100%;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.strip .chip{flex:none;white-space:nowrap;font-size:15px}
 .chip{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 11px;font-size:13px;color:var(--muted)}
 .chip[aria-pressed=true]{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
@@ -176,7 +184,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <details>
         <summary>Style</summary>
         <div class="in">
-          <div class="field">Fonts<div class="chips" id="pairChips"></div></div>
+          <div class="field">Font pairs <span class="small">(swipe for more)</span><div class="strip" id="pairChips"></div></div>
+          <div class="field">Headline font<div class="strip" id="hfChips"></div></div>
+          <div class="field">Line font<div class="strip" id="lfChips"></div></div>
+          <div class="field">हिंदी fonts<div class="strip" id="dvChips"></div></div>
+          <div class="field">తెలుగు fonts<div class="strip" id="tlChips"></div></div>
           <div class="field">Headline colour<div class="chips" id="hcChips"></div></div>
           <div class="field">Line colour<div class="chips" id="lcChips"></div></div>
           <label class="sl"><span>Text size</span><input type="range" id="size" min="0.4" max="2.5" step="0.01" value="1"></label>
@@ -268,31 +280,83 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200);}
 
 /* ---------------- fonts ---------------- */
-const PAIRS=[
-  {name:"Classic",   head:{fam:"Montserrat",w:800,ls:.01,k:1},              line:{fam:"Dancing Script",w:600,k:1.18}},
-  {name:"Poster",    head:{fam:"Bebas Neue",w:400,ls:.05,k:1.3,up:true},     line:{fam:"Caveat",w:500,k:1.32}},
-  {name:"Letter",    head:{fam:"Courier Prime",w:700,ls:0,k:.95},             line:{fam:"Reenie Beanie",w:400,k:1.5}},
-  {name:"Soft",      head:{fam:"Playfair Display",w:700,it:true,ls:0,k:1.05}, line:{fam:"Homemade Apple",w:400,k:.86}},
-  {name:"Editorial", head:{fam:"Cormorant Garamond",w:700,ls:.01,k:1.2},      line:{fam:"Pinyon Script",w:400,k:1.3}},
-  {name:"Bold",      head:{fam:"Archivo Black",w:400,ls:0,k:.95},             line:{fam:"Shadows Into Light",w:400,k:1.2}},
-  {name:"Clean",     head:{fam:"Josefin Sans",w:700,ls:.12,k:.95,up:true},    line:{fam:"Allura",w:400,k:1.45}},
-  {name:"Diary",     head:{fam:"DM Serif Display",w:400,ls:0,k:1.05},         line:{fam:"Indie Flower",w:400,k:1.1}},
-  {name:"Marker",    head:{fam:"Permanent Marker",w:400,ls:0,k:.95},          line:{fam:"Satisfy",w:400,k:1.2}},
-  {name:"Mono",      head:{fam:"Space Mono",w:700,ls:0,k:.85},                line:{fam:"La Belle Aurore",w:400,k:1.25}},
+/* ---------------- font catalogue ----------------
+   Pick a ready-made pair, or mix any headline font with any line font.
+   Hindi and Telugu words use their own font sets. "k" evens out sizes; fonts
+   without one are measured against a reference font once they load. */
+const F=(fam,w=400,o={})=>({fam,w,...o,id:fam+(o.it?" Italic":"")+(w!==400?" "+w:"")});
+const HEADS=[
+  F("Montserrat",800,{ls:.01,k:1}),F("Bebas Neue",400,{ls:.05,k:1.3,up:true}),F("Courier Prime",700,{k:.95}),F("Playfair Display",700,{it:true,k:1.05}),
+  F("Cormorant Garamond",700,{ls:.01,k:1.2}),F("Archivo Black",400,{k:.95}),F("Josefin Sans",700,{ls:.12,k:.95,up:true}),F("DM Serif Display",400,{k:1.05}),
+  F("Permanent Marker",400,{k:.95}),F("Space Mono",700,{k:.85}),F("Anton",400,{ls:.02,up:true}),F("Oswald",600,{ls:.03,up:true}),
+  F("Abril Fatface"),F("Alfa Slab One"),F("Righteous"),F("Lobster"),F("Cinzel",700,{ls:.04}),F("Libre Baskerville",700),
+  F("Lora",700,{it:true}),F("Poppins",800),F("Raleway",800),F("Fraunces",800),F("Yeseva One"),F("Ultra"),
+  F("Bungee"),F("Staatliches",400,{ls:.03,up:true}),F("Syne",800),F("Unbounded",700),F("Dela Gothic One"),F("Rubik Mono One"),
+  F("Special Elite"),F("Monoton"),F("Fredoka",700),F("Caprasimo"),F("Bodoni Moda",700,{it:true}),F("Gloock"),
+  F("Instrument Serif",400,{it:true}),F("Big Shoulders Display",800,{ls:.02,up:true}),F("Bricolage Grotesque",800),F("Space Grotesk",700),F("Lexend",700),F("EB Garamond",700),
+  F("Pacifico"),F("Amatic SC",700,{k:1.35}),
 ];
-/* Hindi and Telugu get their own fonts; each English pair maps to one of three sets. */
-const INDIC={
-  deva:[{head:{fam:"Rozha One",w:400,ls:0,k:1.08}, line:{fam:"Kalam",w:400,k:1.08}},
-        {head:{fam:"Yatra One",w:400,ls:0,k:1.05}, line:{fam:"Amita",w:400,k:1.02}},
-        {head:{fam:"Khand",w:600,ls:0,k:1.15},     line:{fam:"Tillana",w:500,k:1.05}}],
-  telu:[{head:{fam:"Baloo Tammudu 2",w:700,ls:0,k:1}, line:{fam:"Gurajada",w:400,k:1.45}},
-        {head:{fam:"Ramaraja",w:400,ls:0,k:1.15},       line:{fam:"Mallanna",w:400,k:1.3}},
-        {head:{fam:"NTR",w:400,ls:0,k:1.1},             line:{fam:"Timmana",w:400,k:1.35}}],
-};
+const LINES=[
+  F("Dancing Script",600,{k:1.18}),F("Caveat",500,{k:1.32}),F("Reenie Beanie",400,{k:1.5}),F("Homemade Apple",400,{k:.86}),
+  F("Pinyon Script",400,{k:1.3}),F("Shadows Into Light",400,{k:1.2}),F("Allura",400,{k:1.45}),F("Indie Flower",400,{k:1.1}),
+  F("Satisfy",400,{k:1.2}),F("La Belle Aurore",400,{k:1.25}),F("Great Vibes"),F("Sacramento"),F("Parisienne"),F("Alex Brush"),
+  F("Kaushan Script"),F("Amatic SC",700,{k:1.45}),F("Gochi Hand"),F("Patrick Hand"),F("Nothing You Could Do"),F("Covered By Your Grace"),
+  F("Gloria Hallelujah"),F("Rock Salt"),F("Cedarville Cursive"),F("Mrs Saint Delafield"),F("Herr Von Muellerhoff"),F("Yellowtail"),
+  F("Cookie"),F("Marck Script"),F("Nanum Pen Script"),F("Architects Daughter"),F("Zeyada"),F("Waiting for the Sunrise"),
+  F("Just Another Hand"),F("Kalam"),F("Lora",400,{it:true}),F("EB Garamond",400,{it:true}),F("Instrument Serif",400,{it:true}),F("Playfair Display",400,{it:true}),F("Special Elite"),
+];
+const byId=(list,id)=>list.find(f=>f.id===id)||list[0];
+const PAIRS=[
+  ["Classic","Montserrat 800","Dancing Script 600"],["Poster","Bebas Neue","Caveat 500"],["Letter","Courier Prime 700","Reenie Beanie"],
+  ["Soft","Playfair Display Italic 700","Homemade Apple"],["Editorial","Cormorant Garamond 700","Pinyon Script"],["Bold","Archivo Black","Shadows Into Light"],
+  ["Clean","Josefin Sans 700","Allura"],["Diary","DM Serif Display","Indie Flower"],["Marker","Permanent Marker","Satisfy"],["Mono","Space Mono 700","La Belle Aurore"],
+  ["Elegant","Bodoni Moda Italic 700","Great Vibes"],["Cinema","Anton","Sacramento"],["Condensed","Oswald 600","Caveat 500"],["Vintage","Abril Fatface","Parisienne"],
+  ["Slab","Alfa Slab One","Patrick Hand"],["Retro","Righteous","Yellowtail"],["Bookish","Libre Baskerville 700","Alex Brush"],["Royal","Cinzel 700","Mrs Saint Delafield"],
+  ["Modern","Poppins 800","Kaushan Script"],["Story","Lora Italic 700","Cedarville Cursive"],["Warm","Fraunces 800","Marck Script"],["Neon","Monoton","Cookie"],
+  ["Typewriter","Special Elite","Covered By Your Grace"],["Chunky","Ultra","Gochi Hand"],["Grotesk","Bricolage Grotesque 800","Nothing You Could Do"],["Wide","Unbounded 700","Zeyada"],
+  ["Gothic","Dela Gothic One","Nanum Pen Script"],["Rounded","Fredoka 700","Gloria Hallelujah"],["Literary","EB Garamond 700","Herr Von Muellerhoff"],["Street","Staatliches","Rock Salt"],
+  ["Quiet","Instrument Serif Italic","Waiting for the Sunrise"],["Tall","Big Shoulders Display 800","Just Another Hand"],["Fresh","Syne 800","Architects Daughter"],["Fun","Pacifico","Amatic SC 700"],
+].map(([name,h,l])=>({name,head:byId(HEADS,h),line:byId(LINES,l)}));
+const DEVA=[
+  ["Rozha One","Kalam",{hk:1.08,lk:1.08}],["Yatra One","Amita"],["Khand 600","Tillana 500"],["Martel 800","Kurale"],["Eczar 700","Laila"],["Teko 600","Gotu"],
+  ["Baloo 2 800","Karma"],["Mukta 800","Halant"],["Sarpanch 800","Arya"],["Modak","Sahitya"],["Biryani 800","Sumana"],["Palanquin Dark 600","Noto Serif Devanagari"],
+  ["Rajdhani 700","Hind"],["Anek Devanagari 800","Sura"],
+];
+const TELU=[
+  ["Baloo Tammudu 2 700","Gurajada",{hk:1,lk:1.45}],["Ramaraja","Mallanna"],["NTR","Timmana"],["Hind Guntur 700","Gidugu"],["Anek Telugu 800","Ponnala"],
+  ["Noto Serif Telugu 800","Suravaram"],["Ramabhadra","Tenali Ramakrishna"],["Mandali","Sree Krushnadevaraya"],["Suranna","Dhurjati"],["Lakki Reddy","Peddana"],
+  ["Sirivennela","Akaya Telivigala"],["Chathura 800","Ravi Prakash"],
+];
+const parseF=id=>{const m=id.match(/^(.*?)(?: (\d00))?$/);return F(m[1],m[2]?+m[2]:400);};
+const mkSets=list=>list.map(([h,l,o={}])=>{const head=parseF(h),line=parseF(l);if(o.hk)head.k=o.hk;if(o.lk)line.k=o.lk;return {head,line};});
+const INDIC={deva:mkSets(DEVA),telu:mkSets(TELU)};
+/* One stylesheet for the whole catalogue; the browser downloads a font only when it's used. */
+(()=>{const fams={};
+  for(const f of [...HEADS,...LINES,...INDIC.deva.flatMap(x=>[x.head,x.line]),...INDIC.telu.flatMap(x=>[x.head,x.line])]){
+    (fams[f.fam]=fams[f.fam]||new Set()).add((f.it?1:0)+","+f.w);}
+  const parts=Object.entries(fams).sort().map(([fam,set])=>{
+    const t=[...set].map(x=>x.split(",").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const name=fam.replace(/ /g,"+");
+    if(t.length===1&&t[0][0]===0&&t[0][1]===400)return "family="+name;
+    if(t.every(x=>x[0]===0))return `family=${name}:wght@${t.map(x=>x[1]).join(";")}`;
+    return `family=${name}:ital,wght@${t.map(x=>x.join(",")).join(";")}`;});
+  const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?"+parts.join("&")+"&display=swap";document.head.appendChild(l);
+})();
+/* Measure a font against the reference for its kind and script, so every font comes out a similar size. */
+const REF={latn:{head:[HEADS[0],"xe"],line:[LINES[0],"xe"]},deva:{head:[INDIC.deva[0].head,"कम"],line:[INDIC.deva[0].line,"कम"]},telu:{head:[INDIC.telu[0].head,"కమ"],line:[INDIC.telu[0].line,"కమ"]}};
+const kCache={},mctx=document.createElement("canvas").getContext("2d");
+function kOf(f,kind,sc){
+  if(f.k)return f.k;const key=f.id+"|"+kind+"|"+sc;if(kCache[key])return kCache[key];
+  const [rf,sample]=REF[sc][kind],spec1=x=>`${x.it?"italic ":""}${x.w} 100px "${x.fam}"`;
+  if(!document.fonts.check(spec1(f),sample)||!document.fonts.check(spec1(rf),sample))return 1;
+  const h=x=>{mctx.font=spec1(x);const hm=t=>{const m=mctx.measureText(t);return (m.actualBoundingBoxAscent||1)+(m.actualBoundingBoxDescent||0)*.25;};return sc==="latn"?(hm("x")*.6+hm("H")*.4):hm(sample);};
+  return kCache[key]=Math.min(1.7,Math.max(.75,(rf.k||1)*h(rf)/h(f)));
+}
 const scriptOf=t=>/[ఀ-౿]/.test(t)?"telu":/[ऀ-ॿ]/.test(t)?"deva":"latn";
 function spec(kind,text){
   const sc=scriptOf(text);
-  return sc==="latn"?PAIRS[S.pair][kind]:INDIC[sc][S.pair%3][kind];
+  const f=sc==="latn"?(kind==="head"?byId(HEADS,S.hf):byId(LINES,S.lf)):INDIC[sc][(sc==="deva"?S.dv:S.tl)%INDIC[sc].length][kind];
+  return {...f,k:kOf(f,kind,sc)};
 }
 function fontStr(f,px){return `${f.it?"italic ":""}${f.w} ${Math.round(px)}px "${f.fam}", "Rozha One", "Kalam", "Gurajada", sans-serif`;}
 
@@ -301,11 +365,14 @@ const DIMS={"4:5":[1080,1350],"9:16":[1080,1920],"1:1":[1080,1080]};
 const HEAD_COLOURS=["#F2B84B","#FFFFFF","#F3E6CF","#D4AF37","#F4A67A","#E9A1A1","#D9667A","#B3261E","#C3B1E1","#9FC3E8","#6FC3B2","#A8C69F","#BDBDBD","#1B1714"];
 const LINE_COLOURS=HEAD_COLOURS;
 const saved=JSON.parse(store.get("kh-style")||"{}");
-const S=Object.assign({fmt:"4:5",pair:0,hc:"#F2B84B",lc:"#FFFFFF",size:1,shade:.12,fade:0,shadow:true,handle:true,lang:"mix",acct:"mine",handles:{},marks:{},showCredit:true},saved,
+const S=Object.assign({fmt:"4:5",pair:0,hf:"",lf:"",dv:-1,tl:-1,hc:"#F2B84B",lc:"#FFFFFF",size:1,shade:.12,fade:0,shadow:true,handle:true,lang:"mix",acct:"mine",handles:{},marks:{},showCredit:true},saved,
   {img:null,iw:0,ih:0,zoom:1,ox:0,oy:0,tx:.5,ty:.3,head:"",line:"",emoji:"",credit:"",space:null,drag:"text"});
 S.handles=Object.assign({mine:""},S.handles||{});S.marks=Object.assign({mine:""},S.marks||{});
 const handleOf=()=>{let h=(S.handles[S.acct]||"").trim();if(h&&!h.startsWith("@"))h="@"+h;return h;};
-function saveStyle(){const {fmt,pair,hc,lc,size,shade,fade,shadow,handle,lang,acct,handles,marks,showCredit}=S;store.set("kh-style",JSON.stringify({fmt,pair,hc,lc,size,shade,fade,shadow,handle,lang,acct,handles,marks,showCredit}));}
+/* Older phones saved only a pair number: turn it into fonts. */
+if(!S.hf){const pr=PAIRS[S.pair]||PAIRS[0];S.hf=pr.head.id;S.lf=pr.line.id;}
+if(S.dv<0)S.dv=(S.pair||0)%3;if(S.tl<0)S.tl=(S.pair||0)%3;
+function saveStyle(){const {fmt,pair,hf,lf,dv,tl,hc,lc,size,shade,fade,shadow,handle,lang,acct,handles,marks,showCredit}=S;store.set("kh-style",JSON.stringify({fmt,pair,hf,lf,dv,tl,hc,lc,size,shade,fade,shadow,handle,lang,acct,handles,marks,showCredit}));}
 
 /* ---------------- render ---------------- */
 const cv=$("#cv"), ctx=cv.getContext("2d");
@@ -397,11 +464,12 @@ function render(){
 /* Load the fonts the current words need, then draw again. */
 const fontsAsked=new Set();
 function ensureFonts(){
-  const need=[[spec("head",S.head||"A"),S.head||"A"],[spec("line",S.line||"a"),S.line||"a"],[{fam:"Rozha One",w:400},(S.marks.mine||"")+"कही"],[{fam:"Hanken Grotesk",w:500},"@— Frankie"],[{fam:"Hanken Grotesk",w:600},"@a"]];
+  const need=[[spec("head",S.head||"A"),S.head||"A"],[spec("line",S.line||"a"),S.line||"a"],[REF.latn.head[0],"xe"],[REF.latn.line[0],"xe"],[{fam:"Rozha One",w:400},(S.marks.mine||"")+"कही"],[{fam:"Hanken Grotesk",w:500},"@— Frankie"],[{fam:"Hanken Grotesk",w:600},"@a"]];
   for(const [f,t] of need){
     const key=f.fam+f.w+(f.it?"i":"")+scriptOf(t);
     if(fontsAsked.has(key))continue;fontsAsked.add(key);
-    document.fonts.load(fontStr(f,40),t).then(r=>{if(r.length)render();}).catch(()=>{});
+    const sc=scriptOf(t),refs=sc==="latn"?[]:[REF[sc].head[0],REF[sc].line[0]];
+    Promise.all([f,...refs].map(x=>document.fonts.load(fontStr(x,40),t))).then(r=>{if(r.flat().length)render();}).catch(()=>{});
   }
 }
 
@@ -483,8 +551,17 @@ function chipRow(el,items,isOn,onPick,mk){
   el.innerHTML="";items.forEach((it,i)=>{const b=mk(it,i);b.setAttribute("aria-pressed",String(isOn(it,i)));
     b.onclick=()=>{onPick(it,i);[...el.children].forEach((x,j)=>x.setAttribute("aria-pressed",String(isOn(items[j],j))));saveStyle();render();};el.appendChild(b);});
 }
-chipRow($("#pairChips"),PAIRS,(p,i)=>i===S.pair,(p,i)=>S.pair=i,p=>{const b=document.createElement("button");b.className="chip";
-  b.innerHTML=`<span style="font-family:'${p.head.fam}';font-weight:${p.head.w};${p.head.it?"font-style:italic;":""}">${p.name}</span> <span style="font-family:'${p.line.fam}'">+ script</span>`;return b;});
+const fcss=f=>`font-family:'${f.fam}',sans-serif;font-weight:${f.w};${f.it?"font-style:italic;":""}`;
+const fchip=(html)=>{const b=document.createElement("button");b.className="chip";b.innerHTML=html;return b;};
+function fontRows(){
+  chipRow($("#pairChips"),PAIRS,p=>p.head.id===S.hf&&p.line.id===S.lf,p=>{S.hf=p.head.id;S.lf=p.line.id;fontRows();},
+    p=>fchip(`<span style="${fcss(p.head)}">${p.name}</span> <span style="${fcss(p.line)}">+ script</span>`));
+  chipRow($("#hfChips"),HEADS,f=>f.id===S.hf,f=>{S.hf=f.id;fontRows();},f=>fchip(`<span style="${fcss(f)}">${f.up?f.fam.toUpperCase():f.fam}</span>`));
+  chipRow($("#lfChips"),LINES,f=>f.id===S.lf,f=>{S.lf=f.id;fontRows();},f=>fchip(`<span style="${fcss(f)};font-size:1.15em">${f.fam}</span>`));
+  chipRow($("#dvChips"),INDIC.deva,(x,i)=>i===S.dv,(x,i)=>S.dv=i,x=>fchip(`<span style="${fcss(x.head)}">कहानी</span> <span style="${fcss(x.line)}">दिल से</span>`));
+  chipRow($("#tlChips"),INDIC.telu,(x,i)=>i===S.tl,(x,i)=>S.tl=i,x=>fchip(`<span style="${fcss(x.head)}">మనసు</span> <span style="${fcss(x.line)}">మాట</span>`));
+}
+fontRows();
 const swatch=c=>{const b=document.createElement("button");b.className="sw";b.style.background=c;b.title=c;return b;};
 function colourRows(){
   chipRow($("#hcChips"),HEAD_COLOURS,c=>c===S.hc,c=>S.hc=c,swatch);
