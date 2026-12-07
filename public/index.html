@@ -186,7 +186,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <div class="in">
           <div class="field">Font pairs <span class="small">(swipe for more)</span><div class="strip" id="pairChips"></div></div>
           <div class="field">Headline font<div class="strip" id="hfChips"></div></div>
-          <div class="field">Line font<div class="strip" id="lfChips"></div></div>
+          <div class="field">Line font · cursive<div class="strip" id="lfCursive"></div></div>
+          <div class="field">Line font · handwritten<div class="strip" id="lfHand"></div></div>
+          <div class="field">Line font · classic<div class="strip" id="lfClassic"></div></div>
           <div class="field">हिंदी fonts<div class="strip" id="dvChips"></div></div>
           <div class="field">తెలుగు fonts<div class="strip" id="tlChips"></div></div>
           <div class="field">Headline colour<div class="chips" id="hcChips"></div></div>
@@ -306,6 +308,14 @@ const LINES=[
   F("Just Another Hand"),F("Kalam"),F("Lora",400,{it:true}),F("EB Garamond",400,{it:true}),F("Instrument Serif",400,{it:true}),F("Playfair Display",400,{it:true}),F("Special Elite"),
 ];
 const byId=(list,id)=>list.find(f=>f.id===id)||list[0];
+/* Line fonts in three rows; the old favourites come first in the cursive row. */
+const CURSIVE=["Dancing Script","Homemade Apple","Pinyon Script","Allura","Satisfy","La Belle Aurore","Great Vibes","Parisienne","Alex Brush","Sacramento","Mrs Saint Delafield","Herr Von Muellerhoff","Yellowtail","Cookie","Marck Script","Kaushan Script","Cedarville Cursive"];
+const CLASSIC=["Lora","EB Garamond","Instrument Serif","Playfair Display","Special Elite"];
+const LINE_GROUPS={
+  lfCursive:CURSIVE.map(n=>LINES.find(f=>f.fam===n)).filter(Boolean),
+  lfClassic:LINES.filter(f=>CLASSIC.includes(f.fam)),
+  lfHand:LINES.filter(f=>!CURSIVE.includes(f.fam)&&!CLASSIC.includes(f.fam)),
+};
 const PAIRS=[
   ["Classic","Montserrat 800","Dancing Script 600"],["Poster","Bebas Neue","Caveat 500"],["Letter","Courier Prime 700","Reenie Beanie"],
   ["Soft","Playfair Display Italic 700","Homemade Apple"],["Editorial","Cormorant Garamond 700","Pinyon Script"],["Bold","Archivo Black","Shadows Into Light"],
@@ -557,9 +567,11 @@ function fontRows(){
   chipRow($("#pairChips"),PAIRS,p=>p.head.id===S.hf&&p.line.id===S.lf,p=>{S.hf=p.head.id;S.lf=p.line.id;fontRows();},
     p=>fchip(`<span style="${fcss(p.head)}">${p.name}</span> <span style="${fcss(p.line)}">+ script</span>`));
   chipRow($("#hfChips"),HEADS,f=>f.id===S.hf,f=>{S.hf=f.id;fontRows();},f=>fchip(`<span style="${fcss(f)}">${f.up?f.fam.toUpperCase():f.fam}</span>`));
-  chipRow($("#lfChips"),LINES,f=>f.id===S.lf,f=>{S.lf=f.id;fontRows();},f=>fchip(`<span style="${fcss(f)};font-size:1.15em">${f.fam}</span>`));
+  for(const [id,list] of Object.entries(LINE_GROUPS))chipRow($("#"+id),list,f=>f.id===S.lf,f=>{S.lf=f.id;fontRows();},f=>fchip(`<span style="${fcss(f)};font-size:1.15em">${f.fam}</span>`));
   chipRow($("#dvChips"),INDIC.deva,(x,i)=>i===S.dv,(x,i)=>S.dv=i,x=>fchip(`<span style="${fcss(x.head)}">कहानी</span> <span style="${fcss(x.line)}">दिल से</span>`));
   chipRow($("#tlChips"),INDIC.telu,(x,i)=>i===S.tl,(x,i)=>S.tl=i,x=>fchip(`<span style="${fcss(x.head)}">మనసు</span> <span style="${fcss(x.line)}">మాట</span>`));
+  /* Scroll each row so the font in use is visible. */
+  requestAnimationFrame(()=>$$(".strip").forEach(st=>{const on=st.querySelector('[aria-pressed="true"]');if(on)st.scrollLeft=on.offsetLeft-st.offsetLeft-st.clientWidth/2+on.offsetWidth/2;}));
 }
 fontRows();
 const swatch=c=>{const b=document.createElement("button");b.className="sw";b.style.background=c;b.title=c;return b;};
