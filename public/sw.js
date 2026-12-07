@@ -4,8 +4,8 @@
  * - Keeps the Google fonts it has used, so posts still render offline.
  * - Never caches the AI route.
  */
-const CACHE = "kh-shell-v1";
-const FONTS = "kh-fonts-v1";
+const CACHE = "kh-shell-v2";
+const FONTS = "kh-fonts-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -24,10 +24,12 @@ self.addEventListener("fetch", e => {
 
   // Google Fonts: keep a copy of every stylesheet and font file used.
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    // Keep only replies that really loaded (never an error page), and use the saved copy when offline.
     e.respondWith(caches.open(FONTS).then(async c => {
       const hit = await c.match(e.request);
-      const net = fetch(e.request).then(r => { if (r.ok || r.type === "opaque") c.put(e.request, r.clone()); return r; }).catch(() => hit);
-      return hit || net;
+      if (hit) return hit;
+      try { const r = await fetch(e.request); if (r.ok) c.put(e.request, r.clone()); return r; }
+      catch { return hit || Response.error(); }
     }));
     return;
   }

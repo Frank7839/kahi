@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Rozha+One&display=swap">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Rozha+One&display=swap">
 <style>
 :root{
   --bg:#0c0b0a; --paper:#161412; --paper2:#1d1a17; --ink:#f1eadf; --muted:#9d9489; --line:#2c2823;
@@ -350,7 +350,8 @@ const INDIC={deva:mkSets(DEVA),telu:mkSets(TELU)};
     if(t.length===1&&t[0][0]===0&&t[0][1]===400)return "family="+name;
     if(t.every(x=>x[0]===0))return `family=${name}:wght@${t.map(x=>x[1]).join(";")}`;
     return `family=${name}:ital,wght@${t.map(x=>x.join(",")).join(";")}`;});
-  const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?"+parts.join("&")+"&display=swap";document.head.appendChild(l);
+  /* One small stylesheet per family: if Google ever refuses one, only that font is affected. */
+  for(const part of parts){const l=document.createElement("link");l.rel="stylesheet";l.crossOrigin="anonymous";l.href="https://fonts.googleapis.com/css2?"+part+"&display=swap";document.head.appendChild(l);}
 })();
 /* Measure a font against the reference for its kind and script, so every font comes out a similar size. */
 const REF={latn:{head:[HEADS[0],"xe"],line:[LINES[0],"xe"]},deva:{head:[INDIC.deva[0].head,"कम"],line:[INDIC.deva[0].line,"कम"]},telu:{head:[INDIC.telu[0].head,"కమ"],line:[INDIC.telu[0].line,"కమ"]}};
