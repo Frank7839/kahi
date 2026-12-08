@@ -236,6 +236,17 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <button class="btn" id="bulkBtn">Add all</button>
       </div>
     </details>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <strong>Import from a file</strong>
+      <span class="small">A <b>.txt</b> or Word <b>.docx</b> file with your lines. From Google Docs: <b>File → Download → Word (.docx)</b> or <b>Plain text (.txt)</b>. Leave a blank line between pieces; a short first line becomes the headline. <b>Headline | line</b> works too.</span>
+      <button class="btn" id="fileImportBtn">Choose a file</button>
+      <div id="importPreview" hidden style="display:flex;flex-direction:column;gap:8px">
+        <strong id="ipCount"></strong>
+        <div id="ipList" style="max-height:260px;overflow:auto"></div>
+        <label class="toggle"><input type="checkbox" id="ipMine" checked> I wrote these</label>
+        <div class="row"><button class="primary" id="ipAdd" style="flex:1">Add all</button><button class="btn" id="ipCancel">Cancel</button></div>
+      </div>
+    </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:6px">
         <strong id="libCount">Library</strong>
@@ -264,6 +275,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
+<input type="file" id="textFile" accept=".txt,.md,.text,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 
 <dialog id="aiDlg">
   <form method="dialog" style="display:flex;flex-direction:column;gap:12px">
@@ -670,6 +682,67 @@ $("#importBtn").onclick=()=>$("#importFile").click();
 $("#importFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const v=JSON.parse(await f.text());if(!Array.isArray(v))throw 0;let n=0;
     for(const x of v){if(addToLib(x.h??x.head,x.l??x.line,x.mine??true,x.by))n++;}toast(`Imported ${n}`);}catch{toast("That file isn't a Kahi words export");}};
+
+/* ---------------- import from .txt / .docx ---------------- */
+/* Read the text of a Word .docx: it's a zip; unzip word/document.xml with the browser's own inflater. */
+async function docxText(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let eocd=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--)if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}
+  if(eocd<0)throw new Error("zip");
+  let off=dv.getUint32(eocd+16,true);const n=dv.getUint16(eocd+10,true);
+  for(let k=0;k<n;k++){
+    const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),nl=dv.getUint16(off+28,true),el=dv.getUint16(off+30,true),cl=dv.getUint16(off+32,true),lho=dv.getUint32(off+42,true);
+    const name=new TextDecoder().decode(u8.subarray(off+46,off+46+nl));
+    if(name==="word/document.xml"){
+      const start=lho+30+dv.getUint16(lho+26,true)+dv.getUint16(lho+28,true),data=u8.subarray(start,start+csize);
+      const xml=method===0?new TextDecoder().decode(data):await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+      const doc=new DOMParser().parseFromString(xml,"application/xml"),W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",paras=[];
+      for(const p of doc.getElementsByTagNameNS(W,"p")){let t="";for(const el of p.getElementsByTagNameNS(W,"*")){if(el.localName==="t")t+=el.textContent;else if(el.localName==="tab")t+=" ";else if(el.localName==="br"||el.localName==="cr")t+="\n";}paras.push(t);}
+      /* Paragraphs that hold line breaks are whole pieces: keep them apart. */
+      return paras.join(paras.some(x=>x.includes("\n"))?"\n\n":"\n");
+    }
+    off+=46+nl+el+cl;
+  }
+  throw new Error("nodoc");
+}
+/* Turn text into library entries. */
+function parseWords(text){
+  text=text.replace(/\r\n?/g,"\n").replace(/ /g," ").replace(/^﻿/,"");
+  const out=[],lines=text.split("\n").map(x=>x.replace(/^[\s>*\-•–—]+/,"").replace(/^#+\s*/,"").trim());
+  const one=t=>{let h="",l="";if(t.includes("|")){[h,l]=t.split("|",2).map(x=>x.trim());l=l.split(/\s*\/\s*/).join("\n");}else if(t.split(/\s+/).length<=2)h=t;else l=t;if(h||l)out.push({h,l});};
+  const hasBlank=/\n\s*\n/.test(text);
+  if(!hasBlank){lines.filter(Boolean).forEach(one);return out;}
+  const blocks=[];let cur=[];for(const x of lines){if(x)cur.push(x);else if(cur.length){blocks.push(cur);cur=[];}}if(cur.length)blocks.push(cur);
+  for(const b of blocks){
+    if(b.some(x=>x.includes("|"))){b.forEach(one);continue;}
+    if(b.length===1){one(b[0]);continue;}
+    const first=b[0],titleish=first.split(/\s+/).length<=4&&!/[,.;:]$/.test(first);
+    const head=titleish?first:"",body=titleish?b.slice(1):b;
+    /* Long pieces are split into parts of up to 4 lines, so each fits on a photo. */
+    if(body.length>6){for(let i=0;i<body.length;i+=4)out.push({h:head,l:body.slice(i,i+4).join("\n")});}
+    else out.push({h:head,l:body.join("\n")});
+  }
+  return out;
+}
+let pending=[];
+$("#fileImportBtn").onclick=()=>$("#textFile").click();
+$("#textFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const name=f.name.toLowerCase();let text;
+    if(name.endsWith(".docx"))text=await docxText(await f.arrayBuffer());
+    else if(name.endsWith(".doc")){toast("Old .doc files can't be read. Save it as .docx or .txt first.");return;}
+    else text=await f.text();
+    const all=parseWords(text),seen=new Set(LIB.map(x=>norm(x.h)+"|"+norm(x.l)));
+    pending=all.filter(x=>{const k=norm(x.h)+"|"+norm(x.l);if(seen.has(k))return false;seen.add(k);return true;});
+    if(!pending.length){toast(all.length?"Everything in that file is already in your library":"No words found in that file");return;}
+    $("#ipCount").textContent=`Found ${pending.length} new ${pending.length===1?"piece":"pieces"}${all.length>pending.length?` (${all.length-pending.length} already in your library)`:""}`;
+    $("#ipList").innerHTML=pending.map(x=>`<div class="lib-item"><div class="t">${x.h?`<div class="h">${esc(x.h)}</div>`:""}${x.l?`<div class="l">${esc(x.l)}</div>`:""}</div></div>`).join("");
+    $("#importPreview").hidden=false;$("#importPreview").scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(err){toast("Couldn't read that file. Try saving it as .txt or .docx.");}
+};
+$("#ipAdd").onclick=()=>{let n=0;for(const x of pending)if(addToLib(x.h,x.l,$("#ipMine").checked))n++;pending=[];$("#importPreview").hidden=true;toast(`Added ${n} to your library`);};
+$("#ipCancel").onclick=()=>{pending=[];$("#importPreview").hidden=true;};
 
 /* ---------------- AI ---------------- */
 const MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash"];
