@@ -277,6 +277,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <input type="file" id="textFile" accept=".txt,.md,.text,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 
+<dialog id="iosDlg">
+  <form method="dialog" style="display:flex;flex-direction:column;gap:12px">
+    <strong>Install on iPhone</strong>
+    <ol class="small" style="margin:0;padding-left:18px;line-height:1.8">
+      <li>Tap the <b>Share</b> button <span aria-hidden="true">(the square with an arrow)</span> in Safari's toolbar.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>. The app now opens from your home screen, full screen.</li>
+    </ol>
+    <span class="small">In Chrome on iPhone, the Share button is at the top right, next to the address.</span>
+    <div class="row" style="justify-content:flex-end"><button class="primary" value="ok">Got it</button></div>
+  </form>
+</dialog>
 <dialog id="aiDlg">
   <form method="dialog" style="display:flex;flex-direction:column;gap:12px">
     <strong>AI suggestions (optional)</strong>
@@ -482,8 +494,12 @@ function render(){
     const [W,H]=DIMS[S.fmt];
     if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
     drawTo(ctx,W,H);ensureFonts();
+    renderSeq++;clearTimeout(prepT);if(S.img)prepT=setTimeout(prepareExport,500);
   });
 }
+/* iPhones only open the share sheet straight after a tap, so the finished image is made in advance. */
+let renderSeq=0,prepT=0,ready=null;
+async function prepareExport(){const seq=renderSeq,b=await exportBlob();if(seq===renderSeq)ready={seq,b};}
 /* Load the fonts the current words need, then draw again. */
 const fontsAsked=new Set();
 function ensureFonts(){
@@ -894,13 +910,27 @@ async function exportBlob(){
   return new Promise(r=>c.toBlob(r,"image/jpeg",.95));
 }
 const fname=()=>`kahi-${(S.head||"post").replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,24)}-${S.fmt.replace(":","x")}.jpg`;
-$("#saveBtn").onclick=async()=>{const b=await exportBlob(),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fname();a.click();toast("Saved to Downloads");};
-$("#shareBtn").onclick=async()=>{
-  const b=await exportBlob(),f=new File([b],fname(),{type:"image/jpeg"});
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const STANDALONE=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+async function imageFile(){const b=ready&&ready.seq===renderSeq?ready.b:await exportBlob();return new File([b],fname(),{type:"image/jpeg"});}
+function shareFile(f,okMsg){
   if(navigator.canShare&&navigator.canShare({files:[f]})){
-    try{await navigator.clipboard.writeText($("#cap").innerText||"");}catch{}
-    try{await navigator.share({files:[f]});toast("Caption is on your clipboard: paste it in Instagram");}catch{}
-  }else $("#saveBtn").click();
+    navigator.share({files:[f]}).then(()=>okMsg&&toast(okMsg)).catch(err=>{if(err&&err.name==="NotAllowedError")toast("Tap the button once more");});
+    return true;
+  }
+  return false;
+}
+$("#saveBtn").onclick=async()=>{
+  const f=await imageFile();
+  /* iPhone: files open in a tab instead of downloading, so use the share sheet's "Save Image". */
+  if(IOS&&shareFile(f))return toast("Tap “Save Image” to put it in Photos");
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=fname();a.click();toast("Saved to Downloads");
+};
+$("#shareBtn").onclick=async()=>{
+  const cap=$("#cap").innerText||"";
+  if(cap&&navigator.clipboard)navigator.clipboard.writeText(cap).catch(()=>{});
+  const f=await imageFile();
+  if(!shareFile(f,cap?"Caption is on your clipboard: paste it in Instagram":""))$("#saveBtn").click();
 };
 
 /* ---------------- tabs, install ---------------- */
@@ -909,7 +939,11 @@ function switchTab(t){$$(".tabs button").forEach(b=>b.setAttribute("aria-selecte
 $$(".tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 let installEvt=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;$("#installBtn").hidden=false;});
-$("#installBtn").onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$("#installBtn").hidden=true;};
+$("#installBtn").onclick=async()=>{
+  if(!installEvt){if(IOS)$("#iosDlg").showModal();return;}
+  installEvt.prompt();await installEvt.userChoice;installEvt=null;$("#installBtn").hidden=true;};
+/* iPhones never offer an install prompt: show the button with steps instead. */
+if(IOS&&!STANDALONE)$("#installBtn").hidden=false;
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));
 renderLib();render();
 </script>
