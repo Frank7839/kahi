@@ -131,7 +131,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="card empty" id="pickPhoto">
       <h1>Your photo.<br>Your words.</h1>
       <p>Choose a quiet photo: mist, rain, sky, water, an empty wall. Put your own lines on it, or one from the starter collection, sized for Instagram. Free, no sign-up, and your words stay on your phone.</p>
-      <button class="primary" id="chooseBtn">Choose a photo</button>
+      <button class="primary" id="chooseBtn">Choose a photo or video</button>
       <span class="small">Or share a photo from your Gallery to कही once the app is installed.</span>
     </div>
 
@@ -150,6 +150,15 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         </div>
       </div>
       <label class="sl" id="zoomRow"><span>Zoom</span><input type="range" id="zoom" min="1" max="2.5" step="0.01" value="1"></label>
+      <div class="card" id="vidCard" hidden style="display:flex;flex-direction:column;gap:10px">
+        <div class="row" style="justify-content:space-between"><strong>Video</strong><span class="small" id="vidLen"></span></div>
+        <label class="sl"><span>Start</span><input type="range" id="trimA" min="0" max="1" step="0.1" value="0"></label>
+        <label class="sl"><span>End</span><input type="range" id="trimB" min="0" max="1" step="0.1" value="1"></label>
+        <div class="row" style="justify-content:space-between">
+          <label class="toggle"><input type="checkbox" id="vidSound" checked> Keep the sound</label>
+          <button class="ghost" id="vidPlay">Pause</button>
+        </div>
+      </div>
 
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
         <div class="chips" id="langChips">
@@ -267,16 +276,32 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 <div class="dock" id="dock" hidden>
   <div class="in">
-    <button class="btn" id="newBtn">New photo</button>
+    <button class="btn" id="newBtn">New</button>
     <button class="btn" id="saveBtn">Save</button>
     <button class="primary" id="shareBtn">Share</button>
   </div>
 </div>
 
-<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="file" accept="image/*,video/*" hidden>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <input type="file" id="textFile" accept=".txt,.md,.text,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 
+<dialog id="vidDlg">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <strong id="vdTitle">Making your video…</strong>
+    <div id="vdWork" style="display:flex;flex-direction:column;gap:8px">
+      <div style="height:8px;border-radius:99px;background:var(--paper2);overflow:hidden"><div id="vdBar" style="height:100%;width:0;background:var(--amber);transition:width .2s"></div></div>
+      <span class="small" id="vdNote">It plays through once, so it takes as long as the clip. Keep this screen open.</span>
+      <div class="row" style="justify-content:flex-end"><button class="ghost" id="vdCancel">Cancel</button></div>
+    </div>
+    <div id="vdDone" hidden style="display:flex;flex-direction:column;gap:10px">
+      <video id="vdOut" controls playsinline style="width:100%;max-height:52vh;border-radius:12px;background:#000"></video>
+      <span class="small" id="vdInfo"></span>
+      <div class="row"><button class="btn" id="vdSave" style="flex:1">Save</button><button class="primary" id="vdShare" style="flex:1">Share</button></div>
+      <div class="row" style="justify-content:flex-end"><button class="ghost" id="vdClose">Close</button></div>
+    </div>
+  </div>
+</dialog>
 <dialog id="iosDlg">
   <form method="dialog" style="display:flex;flex-direction:column;gap:12px">
     <strong>Install on iPhone</strong>
@@ -425,9 +450,9 @@ function wrap(c,text,maxW){
   }
   return out.filter((l,i,a)=>l||a.length===1);
 }
-function drawTo(c,W,H){
+function drawTo(c,W,H,src=S.img){
   c.save();c.fillStyle="#000";c.fillRect(0,0,W,H);
-  if(S.img){const k=crop(W,H);c.drawImage(S.img,k.dx,k.dy,k.dw,k.dh);}
+  if(src){const k=crop(W,H);c.drawImage(src,k.dx,k.dy,k.dw,k.dh);}
   if(S.fade>0){c.fillStyle=`rgba(236,222,200,${S.fade*.55})`;c.globalCompositeOperation="screen";c.fillRect(0,0,W,H);c.globalCompositeOperation="source-over";}
   if(S.shade>0){c.fillStyle=`rgba(8,6,4,${S.shade})`;c.fillRect(0,0,W,H);}
 
@@ -494,7 +519,7 @@ function render(){
     const [W,H]=DIMS[S.fmt];
     if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
     drawTo(ctx,W,H);ensureFonts();
-    renderSeq++;clearTimeout(prepT);if(S.img)prepT=setTimeout(prepareExport,500);
+    renderSeq++;clearTimeout(prepT);if(S.img&&S.kind!=="video")prepT=setTimeout(prepareExport,500);
   });
 }
 /* iPhones only open the share sheet straight after a tap, so the finished image is made in advance. */
@@ -513,31 +538,86 @@ function ensureFonts(){
 }
 
 /* ---------------- photo ---------------- */
+function stopVideo(){
+  if(S.kind==="video"&&S.img){try{S.img.pause();}catch{}URL.revokeObjectURL(S.vurl);}
+  S.kind="photo";S.vurl="";$("#vidCard").hidden=true;vidOut=null;
+}
+const isVideo=f=>/^video\//.test(f.type||"")||/\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(f.name||"");
+function loadMedia(f){return isVideo(f)?loadVideo(f):loadPhoto(f);}
+function showEditor(){
+  $("#zoom").value=1;$("#placeBtn").disabled=true;
+  $("#pickPhoto").hidden=true;$("#editor").hidden=false;$("#dock").hidden=false;
+  $("#hint").style.opacity=1;setTimeout(()=>$("#hint").style.opacity=0,3500);
+  if(!S.head&&!S.line){const p=randomFromLib();if(p)applyWords(p,false);}
+}
+const MAXLEN=180;
+async function loadVideo(file){
+  try{
+    stopVideo();
+    const url=URL.createObjectURL(file),v=document.createElement("video");
+    v.src=url;v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.loop=false;
+    await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error("video"));setTimeout(()=>rej(new Error("timeout")),20000);});
+    const dur=isFinite(v.duration)?v.duration:0;
+    Object.assign(S,{kind:"video",img:v,vurl:url,iw:v.videoWidth,ih:v.videoHeight,dur,trimA:0,trimB:Math.min(dur,MAXLEN),zoom:1,ox:0,oy:0,tx:.5,ty:.3,space:null});
+    /* A frame a little way in is a better picture of the clip for finding words. */
+    await seekTo(v,Math.min(1.5,dur/3));
+    for(const id of ["trimA","trimB"]){$("#"+id).max=dur.toFixed(1);}
+    $("#trimA").value=0;$("#trimB").value=S.trimB.toFixed(1);$("#vidSound").checked=S.sound!==false;
+    $("#vidCard").hidden=false;vidLabel();
+    if(S.fmt==="4:5"&&S.ih>S.iw){S.fmt="9:16";$$("#fmtSeg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.fmt==="9:16")));}
+    showEditor();render();await findWords();
+    await seekTo(v,S.trimA);playPreview();
+  }catch(e){
+    toast("Couldn't open that video. Try an MP4 from your camera or gallery.");
+  }
+}
+function seekTo(v,t){return new Promise(r=>{if(Math.abs(v.currentTime-t)<.01)return r();const done=()=>{v.removeEventListener("seeked",done);r();};v.addEventListener("seeked",done);v.currentTime=t;setTimeout(done,3000);});}
+const fmtT=t=>{t=Math.max(0,t);return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");};
+function vidLabel(){$("#vidLen").textContent=`${fmtT(S.trimA)} – ${fmtT(S.trimB)} · ${(S.trimB-S.trimA).toFixed(1)} s${S.dur>MAXLEN?` (up to ${MAXLEN/60} min)`:""}`;}
+/* Preview: play the trimmed part on a loop, muted, drawing every frame. */
+let vRaf=0;
+function playPreview(){
+  const v=S.img;if(S.kind!=="video")return;cancelAnimationFrame(vRaf);
+  v.play().catch(()=>{});$("#vidPlay").textContent="Pause";
+  const [W,H]=DIMS[S.fmt];
+  const tick=()=>{if(S.kind!=="video"||S.img!==v)return;
+    if(v.currentTime>=S.trimB||v.ended){v.currentTime=S.trimA;if(v.paused&&$("#vidPlay").textContent==="Pause")v.play().catch(()=>{});}
+    const [W2,H2]=DIMS[S.fmt];if(cv.width!==W2||cv.height!==H2){cv.width=W2;cv.height=H2;}
+    drawTo(ctx,W2,H2);vRaf=requestAnimationFrame(tick);};
+  vRaf=requestAnimationFrame(tick);
+}
+$("#vidPlay").onclick=()=>{const v=S.img;if(S.kind!=="video")return;if(v.paused){playPreview();}else{v.pause();$("#vidPlay").textContent="Play";}};
+for(const id of ["trimA","trimB"])$("#"+id).oninput=e=>{
+  let a=+$("#trimA").value,b=+$("#trimB").value;
+  if(id==="trimA"&&a>b-1){a=Math.max(0,b-1);$("#trimA").value=a;}
+  if(id==="trimB"&&b<a+1){b=Math.min(S.dur,a+1);$("#trimB").value=b;}
+  if(b-a>MAXLEN){if(id==="trimA"){b=a+MAXLEN;$("#trimB").value=b;}else{a=b-MAXLEN;$("#trimA").value=a;}}
+  S.trimA=a;S.trimB=b;vidLabel();vidOut=null;
+  const v=S.img;if(S.kind==="video"){v.currentTime=id==="trimA"?a:Math.max(a,b-1.5);}
+};
+$("#vidSound").onchange=e=>{S.sound=e.target.checked;vidOut=null;};
 async function loadPhoto(blob){
   try{
+    stopVideo();
     let bmp;
     try{bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});}
     catch{bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob);});}
     const iw=bmp.width,ih=bmp.height,k=Math.min(1,2600/Math.max(iw,ih));
     const oc=document.createElement("canvas");oc.width=Math.round(iw*k);oc.height=Math.round(ih*k);
     oc.getContext("2d").drawImage(bmp,0,0,oc.width,oc.height);
-    Object.assign(S,{img:oc,iw:oc.width,ih:oc.height,zoom:1,ox:0,oy:0,tx:.5,ty:.3,space:null});
-    $("#zoom").value=1;$("#placeBtn").disabled=true;
-    $("#pickPhoto").hidden=true;$("#editor").hidden=false;$("#dock").hidden=false;
-    $("#hint").style.opacity=1;setTimeout(()=>$("#hint").style.opacity=0,3500);
-    if(!S.head&&!S.line){const p=randomFromLib();if(p)applyWords(p,false);}
-    render();findWords();
+    Object.assign(S,{kind:"photo",img:oc,iw:oc.width,ih:oc.height,zoom:1,ox:0,oy:0,tx:.5,ty:.3,space:null});
+    showEditor();render();findWords();
   }catch(e){
     toast("Couldn't open that photo. If it's HEIC, share it as JPG first.");
   }
 }
 $("#chooseBtn").onclick=()=>$("#file").click();
 $("#newBtn").onclick=()=>$("#file").click();
-$("#file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)loadPhoto(f);};
+$("#file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)loadMedia(f);};
 (async()=>{
   if(new URLSearchParams(location.search).get("shared")!=="1")return;
   history.replaceState(null,"","/");
-  try{const c=await caches.open("kh-share");const r=await c.match("/shared-photo");if(r){await loadPhoto(await r.blob());c.delete("/shared-photo");}}catch{}
+  try{const c=await caches.open("kh-share");const r=await c.match("/shared-photo");if(r){const b=await r.blob();await loadMedia(new File([b],/video/.test(b.type)?"shared.mp4":"shared.jpg",{type:b.type}));c.delete("/shared-photo");}}catch{}
 })();
 
 /* ---------------- dragging and pinching ----------------
@@ -921,17 +1001,79 @@ function shareFile(f,okMsg){
   return false;
 }
 $("#saveBtn").onclick=async()=>{
+  if(S.kind==="video")return makeVideo();
   const f=await imageFile();
   /* iPhone: files open in a tab instead of downloading, so use the share sheet's "Save Image". */
   if(IOS&&shareFile(f))return toast("Tap “Save Image” to put it in Photos");
   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=fname();a.click();toast("Saved to Downloads");
 };
 $("#shareBtn").onclick=async()=>{
+  if(S.kind==="video")return makeVideo();
   const cap=$("#cap").innerText||"";
   if(cap&&navigator.clipboard)navigator.clipboard.writeText(cap).catch(()=>{});
   const f=await imageFile();
   if(!shareFile(f,cap?"Caption is on your clipboard: paste it in Instagram":""))$("#saveBtn").click();
 };
+
+/* ---------------- video export ----------------
+   The trimmed clip plays once into a hidden canvas with the words drawn on every frame,
+   and the browser records that (with the clip's sound) as a video file. Nothing is uploaded. */
+const VMIMES=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4;codecs=avc1,mp4a","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+let vidOut=null,vidAbort=null;
+async function exportVideo(onProgress,signal){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error("unsupported");
+  const mime=VMIMES.find(m=>MediaRecorder.isTypeSupported(m));if(!mime)throw new Error("unsupported");
+  const [W,H]=DIMS[S.fmt],c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  const v=document.createElement("video");v.src=S.vurl;v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.muted=S.sound===false;
+  await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error("video"));});
+  await document.fonts.ready;
+  const stream=c.captureStream(30);let ac=null;
+  if(S.sound!==false){try{ac=new (window.AudioContext||window.webkitAudioContext)();const src=ac.createMediaElementSource(v),dst=ac.createMediaStreamDestination();src.connect(dst);dst.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch{ac=null;v.muted=true;}}
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:160000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  const stopped=new Promise(r=>rec.onstop=r);
+  await seekTo(v,S.trimA);drawTo(g,W,H,v);
+  const a=S.trimA,b=S.trimB;let done=false;
+  rec.start(500);if(ac)await ac.resume().catch(()=>{});
+  await v.play();
+  await new Promise(resolve=>{
+    const step=()=>{if(done)return;
+      drawTo(g,W,H,v);onProgress(Math.min(1,(v.currentTime-a)/(b-a)));
+      if(signal.aborted||v.currentTime>=b||v.ended){done=true;resolve();return;}
+      requestAnimationFrame(step);};
+    v.onended=()=>{if(!done){done=true;resolve();}};
+    requestAnimationFrame(step);
+  });
+  v.pause();rec.stop();await stopped;
+  stream.getTracks().forEach(t=>t.stop());if(ac)ac.close().catch(()=>{});
+  if(signal.aborted)return null;
+  const type=mime.split(";")[0],ext=type==="video/mp4"?"mp4":"webm";
+  return {blob:new Blob(chunks,{type}),ext,seq:renderSeq,key:[S.fmt,S.trimA,S.trimB,S.sound].join("|")};
+}
+async function makeVideo(){
+  const dlg=$("#vidDlg"),key=[S.fmt,S.trimA,S.trimB,S.sound].join("|");
+  const show=r=>{$("#vdTitle").textContent="Your video is ready";$("#vdWork").hidden=true;$("#vdDone").hidden=false;
+    $("#vdOut").src=URL.createObjectURL(r.blob);
+    $("#vdInfo").textContent=`${(r.blob.size/1048576).toFixed(1)} MB · ${r.ext.toUpperCase()}${r.ext==="webm"?" · if Instagram won't take it, use Chrome on Android 12+ or an iPhone for MP4":""}`;};
+  if(!dlg.open)dlg.showModal();
+  if(vidOut&&vidOut.seq===renderSeq&&vidOut.key===key){show(vidOut);return;}
+  $("#vdTitle").textContent="Making your video…";$("#vdWork").hidden=false;$("#vdDone").hidden=true;$("#vdBar").style.width="0";
+  const prev=S.img;try{prev.pause();}catch{}
+  vidAbort=new AbortController();
+  try{
+    const r=await exportVideo(f=>$("#vdBar").style.width=Math.round(f*100)+"%",vidAbort.signal);
+    if(!r){dlg.close();return;}
+    vidOut=r;show(r);
+  }catch(e){dlg.close();toast(e.message==="unsupported"?"This browser can't make videos. Use Chrome or Safari.":"Couldn't make the video. Try a shorter part of the clip.");}
+  finally{vidAbort=null;if(S.kind==="video")playPreview();}
+}
+const vfile=()=>new File([vidOut.blob],fname().replace(/\.jpg$/,"."+vidOut.ext),{type:vidOut.blob.type});
+$("#vdCancel").onclick=()=>{if(vidAbort)vidAbort.abort();};
+$("#vdClose").onclick=()=>$("#vidDlg").close();
+$("#vdShare").onclick=()=>{const f=vfile();const cap=$("#cap").innerText||"";if(cap&&navigator.clipboard)navigator.clipboard.writeText(cap).catch(()=>{});
+  if(!shareFile(f,cap?"Caption is on your clipboard: paste it in Instagram":""))$("#vdSave").click();};
+$("#vdSave").onclick=()=>{const f=vfile();if(IOS&&shareFile(f))return toast("Tap “Save Video” to put it in Photos");
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast("Saved to Downloads");};
 
 /* ---------------- tabs, install ---------------- */
 function switchTab(t){$$(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));
